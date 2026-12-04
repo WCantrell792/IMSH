@@ -243,3 +243,62 @@ setup();
 const observer=new MutationObserver(()=>{if(document.getElementById('stageChat')){setup();observer.disconnect();}});
 if(!document.getElementById('ttShareToolbar'))observer.observe(document.getElementById('app'),{childList:true,subtree:true});
 })();
+
+/* Wide Simon projector layout. Scoped to /screen; no state or API changes. */
+(()=>{
+ const view=document.documentElement.dataset.viewPath || location.pathname;
+ if(!(view==='/screen'||new URLSearchParams(location.search).get('view')==='screen'))return;
+ const style=document.createElement('style');
+ style.textContent=`
+ .stage-shell{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,3fr);grid-template-rows:minmax(80px,10vh) 66px minmax(0,1fr) minmax(180px,23vh) 22px;gap:14px;padding:16px 18px 8px}
+ .stage-top{grid-column:1/-1;grid-row:1}
+ #stageCases{grid-column:1/3;grid-row:2;min-width:0;gap:8px}
+ #stageCases button{min-width:0;padding:9px;font-size:12px;white-space:normal;overflow-wrap:anywhere}
+ #stageMiddle:not([hidden]){display:contents}
+ #stageMiddle[hidden]{display:none!important}
+ .stage-case{grid-column:1;grid-row:3;overflow:auto}
+ .stage-gallery{grid-column:2;grid-row:3;overflow:auto}
+ #stageMiddle>.panel{padding:16px;min-width:0}
+ #stageMiddle>.tt-bot-panel{grid-column:3;grid-row:2/5;min-width:0;min-height:0;overflow:hidden}
+ .stage-case h1{font-size:clamp(19px,1.45vw,28px);margin:10px 0}
+ .stage-case .prompt{font-size:clamp(13px,.97vw,18px);line-height:1.43;overflow:visible}
+ .stage-case .eyebrow{font-size:10px}
+ .stage-gallery .panel-title{font-size:clamp(14px,1.15vw,21px)}
+ .stage-gallery .comment-card{font-size:clamp(12px,1vw,18px)}
+ .stage-results{grid-column:1/3;grid-row:4;grid-template-columns:.95fr 1.35fr 1fr .8fr;padding:12px;gap:9px;overflow:auto}
+ .stage-results>div+div{padding-left:9px}
+ .stage-results h2{font-size:clamp(10px,.85vw,16px);gap:4px}
+ .stage-results h2 svg{width:15px;height:15px;flex-shrink:0}
+ .stage-results .judge-card{padding:7px 3px;min-width:0}
+ .stage-results .judge-card strong{font-size:26px}
+ .stage-results .judge-card small{font-size:8px}
+ .stage-results .gauge-value,.stage-results .trust-number{font-size:28px}
+ .stage-results .qr{width:clamp(62px,5.5vw,100px);height:auto;max-width:100%}
+ .stage-results .gauge-sub,.stage-results .tiny,.stage-results .stage-join{font-size:9px}
+ .stage-foot{grid-column:1/-1;grid-row:5;font-size:9px}
+ #stageBoss:not([hidden]){grid-column:1/-1;grid-row:2/4}
+ .stage-shell:has(#stageMiddle[hidden]) .stage-results{grid-column:1/-1}
+ .tt-bot-panel{position:relative}
+ .tt-share-toolbar{gap:8px;flex-shrink:0}
+ .tt-share-toolbar button{font-size:12px}
+ .tt-share-note{flex-shrink:0;font-size:10px}
+ .tt-video-wrap{position:relative;flex:1 1 0;min-height:0;width:100%;overflow:hidden}
+ .tt-video-wrap video{position:absolute;inset:0;display:block;width:100%!important;height:100%!important;min-height:0;object-fit:contain!important;background:#080d20}
+ .stage-shell:has(.tt-expanded) #stageMiddle>.tt-bot-panel{grid-column:1/-1}
+ .stage-shell:has(.tt-expanded) #stageCases,.stage-shell:has(.tt-expanded) .stage-results{visibility:hidden}
+ @media(max-width:900px){
+ .stage-shell{height:auto;min-height:100dvh;overflow:visible;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto minmax(400px,65vh) auto auto auto;}
+ .stage-top{grid-template-columns:1fr 1fr;gap:10px}.stage-top .brand-wrap{width:160px}.stage-top .timer{font-size:36px}
+ #stageCases{grid-column:1/-1;grid-row:2}
+ #stageMiddle>.tt-bot-panel{grid-column:1/-1;grid-row:3}
+ .stage-case{grid-column:1;grid-row:4}.stage-gallery{grid-column:2;grid-row:4}
+ .stage-results{grid-column:1/-1;grid-row:5;min-height:190px}.stage-foot{grid-row:6;flex-wrap:wrap}
+ .stage-shell:has(.tt-expanded) #stageCases,.stage-shell:has(.tt-expanded) .stage-results{visibility:visible}
+ #stageBoss:not([hidden]){grid-row:3/5}.tt-video-wrap{min-height:260px}
+ }
+ `;
+ document.head.append(style);
+ // Label only the projector panel; preserve original mode badge and rendering IDs.
+ function label(){const chat=document.getElementById('stageChat');if(!chat)return false;const title=chat.parentElement.querySelector('.eyebrow');if(title)title.textContent='SIMON - LIVE BOT WINDOW';return true;}
+ if(!label()){const observer=new MutationObserver(()=>{if(label())observer.disconnect()});observer.observe(document.getElementById('app'),{childList:true,subtree:true});}
+})();
