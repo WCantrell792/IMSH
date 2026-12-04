@@ -206,6 +206,21 @@ function setup(){
  const wrap=document.createElement('div');wrap.className='tt-video-wrap';wrap.hidden=true;
  const video=document.createElement('video');video.autoplay=true;video.muted=true;video.playsInline=true;video.setAttribute('aria-label','Live shared bot tab, view only');wrap.append(video);
  panel.insertBefore(toolbar,chat);panel.insertBefore(note,chat);panel.append(wrap);
+ const tabs=document.createElement('div');tabs.className='tt-projector-tabs';tabs.setAttribute('role','tablist');tabs.setAttribute('aria-label','Simon display');
+ const liveTab=document.createElement('button');liveTab.type='button';liveTab.id='ttLiveTab';liveTab.textContent='Live Bot';liveTab.setAttribute('role','tab');liveTab.setAttribute('aria-controls','ttLiveView');
+ const qrTab=document.createElement('button');qrTab.type='button';qrTab.id='ttQrTab';qrTab.textContent='Join / QR Code';qrTab.setAttribute('role','tab');qrTab.setAttribute('aria-controls','ttQrView');tabs.append(liveTab,qrTab);
+ const liveView=document.createElement('div');liveView.id='ttLiveView';liveView.className='tt-live-view';liveView.setAttribute('role','tabpanel');liveView.setAttribute('aria-labelledby','ttLiveTab');
+ const qrView=document.createElement('section');qrView.id='ttQrView';qrView.className='tt-qr-view';qrView.setAttribute('role','tabpanel');qrView.setAttribute('aria-labelledby','ttQrTab');qrView.hidden=true;
+ const title=document.createElement('h2');title.textContent='Join the jury.';
+ const instructions=document.createElement('p');instructions.textContent='Scan with your phone. Watch. Comment. Rate the team.';
+ const qrImage=document.createElement('img');qrImage.src='/qr.png';qrImage.alt='Scan this QR code to open the public audience page';qrImage.className='tt-large-qr';
+ const address=document.createElement('a');address.href=location.origin+'/';address.textContent=location.origin;address.target='_blank';address.rel='noopener';
+ const scope=document.createElement('p');scope.className='tiny';scope.textContent='No participant account required. Rate the team, not individuals.';
+ qrView.append(title,instructions,qrImage,address,scope);
+ panel.insertBefore(tabs,toolbar);panel.append(liveView,qrView);liveView.append(toolbar,note,chat,wrap);
+ function selectDisplay(which){const qr=which==='qr';liveView.hidden=qr;qrView.hidden=!qr;liveTab.setAttribute('aria-selected',String(!qr));qrTab.setAttribute('aria-selected',String(qr));liveTab.tabIndex=qr?-1:0;qrTab.tabIndex=qr?0:-1;}
+ liveTab.addEventListener('click',()=>selectDisplay('live'));qrTab.addEventListener('click',()=>selectDisplay('qr'));
+ tabs.addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();const qr=e.key==='End'||(e.key!=='Home'&&document.activeElement===liveTab);selectDisplay(qr?'qr':'live');(qr?qrTab:liveTab).focus();});selectDisplay('live');
  const supported=!!(window.isSecureContext && navigator.mediaDevices?.getDisplayMedia);
  if(!supported){share.disabled=true;status.textContent='Tab sharing unavailable';note.textContent='Use desktop Chrome over HTTPS to share a bot tab. Built-in Simon remains available.';}
  function reset(message='Sharing stopped - built-in Simon'){
@@ -303,7 +318,7 @@ if(!document.getElementById('ttShareToolbar'))observer.observe(document.getEleme
  `;
  document.head.append(style);
  // Label only the projector panel; preserve original mode badge and rendering IDs.
- function label(){const chat=document.getElementById('stageChat');if(!chat)return false;const title=chat.parentElement.querySelector('.eyebrow');if(title)title.textContent='SIMON - LIVE BOT WINDOW';return true;}
+ function label(){const chat=document.getElementById('stageChat');if(!chat)return false;const title=chat.closest('.tt-bot-panel').querySelector('.eyebrow');if(title)title.textContent='SIMON - LIVE BOT WINDOW';return true;}
  if(!label()){const observer=new MutationObserver(()=>{if(label())observer.disconnect()});observer.observe(document.getElementById('app'),{childList:true,subtree:true});}
 })();
 
@@ -313,3 +328,39 @@ if(!document.getElementById('ttShareToolbar'))observer.observe(document.getEleme
 `;document.head.append(st)})();
 
 document.addEventListener('submit',async e=>{if(e.target.dataset.form!=='prompt-set')return;e.preventDefault();e.stopImmediatePropagation();const input=$('promptRemaining');if(!input.reportValidity())return;await host('prompt_set',{remaining:Number(input.value),expected_used:state.round.used});},true);
+
+/* Projector-only QR tabs and uncrowded score layout. */
+(()=>{if(!(location.pathname==='/screen'||new URLSearchParams(location.search).get('view')==='screen'))return;
+ const st=document.createElement('style');st.textContent=`
+ .tt-projector-tabs{display:flex;gap:10px;margin:0 0 12px;flex-shrink:0}
+ .tt-projector-tabs button{padding:10px 18px;border:1px solid #786ca8;border-radius:12px;background:#111d3d;color:#fff;font-weight:700;cursor:pointer}
+ .tt-projector-tabs button[aria-selected=true]{border-color:#41d9ff;background:#173858;box-shadow:0 0 12px #41d9ff44}
+ .tt-projector-tabs button:focus-visible{outline:3px solid #ffdf87;outline-offset:3px}
+ .tt-live-view{display:flex;flex-direction:column;flex:1;min-height:0;overflow:hidden}
+ .tt-live-view #stageChat{flex:1;min-height:0;overflow:auto}
+ .tt-live-view[hidden],.tt-qr-view[hidden],.tt-video-wrap[hidden]{display:none!important}
+ .tt-qr-view{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:12px;padding:12px}
+ .tt-qr-view h2{font-size:clamp(26px,3vw,52px);margin:0;color:#ffe08c}
+ .tt-qr-view p{margin:0;line-height:1.4;font-size:clamp(14px,1.3vw,22px)}
+ .tt-large-qr{display:block;width:min(390px,90%,42vh);height:auto;aspect-ratio:1;background:white;padding:18px;box-sizing:border-box;border-radius:18px;flex-shrink:0;image-rendering:pixelated}
+ .tt-qr-view a{font-size:clamp(18px,1.8vw,30px);color:#8ee7ff;overflow-wrap:anywhere}
+ .tt-qr-view .tiny{font-size:clamp(12px,1vw,17px)}
+ .stage-results{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);grid-template-rows:auto auto;align-items:start;gap:10px 14px;overflow:auto}
+ .stage-results>.stage-join{display:none!important}
+ .stage-results>div:first-child{grid-column:1/-1;grid-row:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);column-gap:12px;align-items:center;border-bottom:1px solid #6b6388;padding-bottom:8px}
+ .stage-results>div:first-child>h2{margin:0;font-size:clamp(12px,1vw,18px)}
+ .stage-results #stageGauge{grid-column:2;grid-row:1/3}
+ .stage-results #stageVotes{grid-column:1;font-size:10px}
+ .stage-results>div:nth-child(2){grid-column:1;grid-row:2;border-left:0;padding-left:0}
+ .stage-results>div:nth-child(3){grid-column:2;grid-row:2;padding-left:12px}
+ .stage-results .team-trust-question{font-size:clamp(10px,.75vw,14px);margin:0 0 4px}
+ .stage-results .team-trust-scope{font-size:10px;margin:4px 0 0}
+ .stage-results .team-trust-number strong{font-size:32px}
+ .stage-results .team-trust-badge{width:34px;height:34px}
+ .stage-results .judge-card{padding:6px 3px}
+ .stage-results .judge-card strong{font-size:25px}
+ .stage-results h2{margin:0 0 6px}
+ .stage-shell{grid-template-rows:minmax(80px,10vh) 66px minmax(0,1fr) minmax(250px,29vh) 22px}
+ @media(max-width:900px){.stage-shell{grid-template-rows:auto auto minmax(400px,65vh) auto auto auto}.stage-results>div:first-child{display:block}.stage-results{grid-template-rows:auto auto}.tt-large-qr{width:min(340px,85%,38vh)}}
+ `;document.head.append(st);
+})();
