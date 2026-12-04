@@ -163,3 +163,83 @@ window.addEventListener('online',load);document.addEventListener('visibilitychan
 async function boot(){try{const publicState=await request('/api/state?view=audience');csrf=publicState.csrf;lastGood=Date.now();if(view==='audience'){render(publicState);}else await load();}catch(e){$('app').innerHTML=`<main class="role-error panel"><h1>Connection unavailable</h1><p>${esc(e.message)}</p><button data-action="reload">Reload this page</button></main>`;document.querySelector('[data-action="reload"]').onclick=()=>location.reload();}setInterval(()=>{if(!document.hidden)load();},1500);setInterval(runClock,250);}
 boot();
 })();
+
+/* Projector-only local tab sharing. No API calls, recording or persisted media. */
+(() => {
+'use strict';
+const path=document.documentElement.dataset.viewPath || location.pathname;
+if (!(path==='/screen' || new URLSearchParams(location.search).get('view')==='screen')) return;
+let stream=null, pending=false, expanded=false;
+const css=document.createElement('style');
+css.textContent=`
+.stage-middle.tt-sharing{grid-template-columns:minmax(190px,1fr) minmax(400px,3fr) minmax(190px,1fr)}
+.tt-bot-panel{display:flex;flex-direction:column;min-height:0;min-width:0}
+.tt-share-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:10px}
+.tt-share-toolbar button{font-size:12px;padding:7px 11px}
+.tt-share-note{font-size:11px;line-height:1.35;color:#c3cee6;margin:0 0 8px}
+.tt-share-status{font-size:11px;color:#91e2cc;margin-left:auto}
+.tt-share-video{width:100%;height:100%;min-height:0;object-fit:contain;background:#080d20;border-radius:12px}
+.tt-video-wrap{flex:1;min-height:0;overflow:hidden;border:1px solid #8875c9;border-radius:12px;background:#080d20}
+.tt-video-wrap[hidden]{display:none}
+.tt-bot-panel> #stageChat{flex:1;min-height:0;overflow:auto}
+.stage-middle.tt-expanded{grid-template-columns:minmax(0,1fr)}
+.stage-middle.tt-expanded>.stage-case,.stage-middle.tt-expanded>.stage-gallery{display:none}
+@media(max-width:1000px){.stage-middle.tt-sharing{grid-template-columns:1fr}.tt-video-wrap{min-height:300px}}
+`;
+document.head.append(css);
+function setup(){
+ const chat=document.getElementById('stageChat');
+ if(!chat || document.getElementById('ttShareToolbar'))return;
+ const panel=chat.parentElement, middle=document.getElementById('stageMiddle');
+ panel.classList.add('tt-bot-panel');
+ const toolbar=document.createElement('div');toolbar.id='ttShareToolbar';toolbar.className='tt-share-toolbar';
+ const share=document.createElement('button');share.textContent='Share a Bot Tab';share.type='button';
+ const stop=document.createElement('button');stop.textContent='Stop sharing';stop.type='button';stop.disabled=true;
+ const enlarge=document.createElement('button');enlarge.textContent='Enlarge window';enlarge.type='button';enlarge.disabled=true;
+ const status=document.createElement('span');status.className='tt-share-status';status.setAttribute('role','status');status.textContent='Built-in Simon';
+ toolbar.append(share,stop,enlarge,status);
+ const note=document.createElement('p');note.className='tt-share-note';note.textContent='Share only the bot tab, not this projector or your desktop. View-only, on this projector browser only. External turns and transcript are not tracked; use host manual controls.';
+ const wrap=document.createElement('div');wrap.className='tt-video-wrap';wrap.hidden=true;
+ const video=document.createElement('video');video.autoplay=true;video.muted=true;video.playsInline=true;video.setAttribute('aria-label','Live shared bot tab, view only');wrap.append(video);
+ panel.insertBefore(toolbar,chat);panel.insertBefore(note,chat);panel.append(wrap);
+ const supported=!!(window.isSecureContext && navigator.mediaDevices?.getDisplayMedia);
+ if(!supported){share.disabled=true;status.textContent='Tab sharing unavailable';note.textContent='Use desktop Chrome over HTTPS to share a bot tab. Built-in Simon remains available.';}
+ function reset(message='Sharing stopped - built-in Simon'){
+  const old=stream;stream=null;
+  if(old)old.getTracks().forEach(t=>t.stop());
+  video.srcObject=null;wrap.hidden=true;chat.hidden=false;expanded=false;
+  middle.classList.remove('tt-sharing','tt-expanded');
+  stop.disabled=true;enlarge.disabled=true;enlarge.textContent='Enlarge window';share.disabled=!supported || pending;status.textContent=message;
+ }
+ stop.addEventListener('click',()=>reset());
+ enlarge.addEventListener('click',()=>{expanded=!expanded;middle.classList.toggle('tt-expanded',expanded);enlarge.textContent=expanded?'Restore columns':'Enlarge window';});
+ share.addEventListener('click',async()=>{
+  if(pending)return;
+  pending=true;share.disabled=true;status.textContent='Choose a Chrome tab...';
+  let captured=null;
+  try{
+   captured=await navigator.mediaDevices.getDisplayMedia({video:{displaySurface:'browser'},audio:false,preferCurrentTab:false,selfBrowserSurface:'exclude',surfaceSwitching:'exclude'});
+   const track=captured.getVideoTracks()[0];
+   if(!track)throw new Error('No video track');
+   const surface=track.getSettings?.().displaySurface;
+   if(surface && surface!=='browser'){captured.getTracks().forEach(t=>t.stop());captured=null;throw new Error('Select a browser tab, not a window or desktop.');}
+   if(middle.hidden){captured.getTracks().forEach(t=>t.stop());captured=null;throw new Error('Learning view is open. Close the picker and return to play first.');}
+   reset();stream=captured;captured=null;video.srcObject=stream;
+   stream.getVideoTracks()[0].addEventListener('ended',()=>reset('Shared tab disconnected - built-in Simon'),{once:true});
+   chat.hidden=true;wrap.hidden=false;middle.classList.add('tt-sharing');stop.disabled=false;enlarge.disabled=false;
+   await video.play();status.textContent='LIVE BOT WINDOW - local, view only';
+  }catch(error){
+   if(captured)captured.getTracks().forEach(t=>t.stop());
+   if(error.name==='NotAllowedError' || error.name==='AbortError'){
+    if(stream)status.textContent='Existing tab still shared';else reset('Sharing canceled - built-in Simon');
+   }else reset(error.message || 'Unable to share. Try desktop Chrome.');
+  }finally{pending=false;share.disabled=!supported;}
+ });
+ // Polling updates only the existing chat children; this video node stays mounted.
+ new MutationObserver(()=>{if(middle.hidden && stream)reset('Learning reveal - sharing stopped');}).observe(middle,{attributes:true,attributeFilter:['hidden']});
+ window.addEventListener('pagehide',()=>reset());
+}
+setup();
+const observer=new MutationObserver(()=>{if(document.getElementById('stageChat')){setup();observer.disconnect();}});
+if(!document.getElementById('ttShareToolbar'))observer.observe(document.getElementById('app'),{childList:true,subtree:true});
+})();
