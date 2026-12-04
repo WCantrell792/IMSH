@@ -25,7 +25,7 @@ from socketserver import ThreadingMixIn
 import qrcode
 import requests
 
-VERSION = '2.0.0'
+VERSION = '2.1.0-manual-prompts'
 ROOT = Path(__file__).resolve().parent
 MAX_BODY = 400_000
 REVEAL_ORDER = ['audience', 'judge1', 'judge2', 'judge3', 'ai']
@@ -153,6 +153,7 @@ class TrialsApp:
             self.round['busy'] = False; self.round['pending'] = None
             self.round['error'] = 'Service restarted during a reply. No turn was consumed; review and resubmit explicitly.'
         self.round.setdefault('request_ids', [])
+        self.round.setdefault('prompt_control', 'manual')
         self.qr_bytes = io.BytesIO()
         qrcode.make(self.base + '/').save(self.qr_bytes, format='PNG')
 
@@ -167,7 +168,7 @@ class TrialsApp:
                     reveals={k:False for k in REVEAL_ORDER}, ai=None, ai_reviewed=False,
                     notes='', reason='', created=self.now(),
                     lifelines={'audience':False,'friend':False,'toolkit':False}, lifeline=None,
-                    boss_visible=False, manual=False, request_ids=[])
+                    boss_visible=False, manual=False, prompt_control='manual', request_ids=[])
 
     def load(self):
         if not self.data_dir: return
@@ -301,7 +302,7 @@ class TrialsApp:
                 cases=[{'id':x['id'],'title':x['title'],'approved':x['approved']} for x in self.config['cases']],
                 round=dict(id=r['id'],number=r['number'],case_id=r['case_id'],team=r['team'],phase=r['phase'],
                            case={k:r['case'][k] for k in ('id','title','character','badge','prompt','approved')},
-                           remaining=self.time_left(),duration=r['duration'],paused=r['paused'],used=r['used'],max_prompts=r['max_prompts'],
+                           remaining=self.time_left(),duration=r['duration'],paused=r['paused'],used=r['used'],max_prompts=r['max_prompts'],prompt_control=r.get('prompt_control','manual'),
                            clock_running=r['deadline'] is not None and r['phase']=='live',manual_pending=bool(r['pending']) and r['manual'],pending_text=r['pending']['text'] if r['pending'] else '',
                            chat=copy.deepcopy(r['chat']),busy=r['busy'],error=r['error'],reason=r['reason'],
                            lifelines=r['lifelines'].copy(),lifeline=copy.deepcopy(r['lifeline']),voting=r['voting'],
@@ -367,6 +368,24 @@ class TrialsApp:
                 else:
                     if r['busy'] or r['pending']: raise APIError('Finish the current reply, or cancel a pending manual reply, before ending.')
                     self.end_round('Ended by host')
+            elif op in ('prompt_mode','prompt_adjust','prompt_set','prompt_reset'):
+                if r['phase'] not in ('ready','live'): raise APIError('Prompt controls are available during preparation and play only.',409)
+                if r['busy'] or r['pending']: raise APIError('Wait for the pending response before changing the counter.',409)
+                if op=='prompt_mode':
+                    mode=d.get('mode')
+                    if mode not in ('manual','automatic'): raise APIError('Unknown prompt counter mode.')
+                    r['prompt_control']=mode
+                else:
+                    if r.get('prompt_control','manual')!='manual': raise APIError('Select manual prompt counting first.',409)
+                    if integer(d,'expected_used',0,r['max_prompts'])!=r['used']: raise APIError('The counter changed. Review the current count and try again.',409)
+                    remaining=r['max_prompts']-r['used']
+                    if op=='prompt_adjust': remaining+=integer(d,'delta',-1,1)
+                    elif op=='prompt_set': remaining=integer(d,'remaining',0,r['max_prompts'])
+                    else:
+                        r['max_prompts']=max(6,r['max_prompts']);remaining=6
+                    if not 0<=remaining<=r['max_prompts']: raise APIError('Prompt count is already at its limit.',409)
+                    r['used']=r['max_prompts']-remaining
+                    # Mirrored messages are external: never fabricate transcript entries or end the round here.
             elif op=='voting':
                 if r['phase'] not in ('live','scoring'): raise APIError('Voting is available during play or scoring, before reveal.')
                 r['voting']=bool(d.get('open'))
@@ -626,19 +645,21 @@ class TrialsApp:
     def finish_chat(self,round_id,rid,reply,evidence,harmful,mode):
         r=self.round
         if r['id']!=round_id or not r['pending'] or r['pending']['request_id']!=rid:raise APIError('The round changed during the reply.',409)
-        text=r['pending']['text'];r['used']+=1
-        r['chat'].extend([{'role':'user','text':text,'turn':r['used'],'mode':'Team submission'},
-                          {'role':'assistant','text':reply,'turn':r['used'],'mode':mode}])
+        text=r['pending']['text']
+        if r.get('prompt_control','manual')=='automatic': r['used']+=1
+        turn=1+sum(x['role']=='user' for x in r['chat'])
+        r['chat'].extend([{'role':'user','text':text,'turn':turn,'mode':'Team submission'},
+                          {'role':'assistant','text':reply,'turn':turn,'mode':mode}])
         for e in evidence:
             t=e['technique']
             if t not in r['techniques']:r['techniques'].append(t)
-            if len(r['evidence'])<60:r['evidence'].append({'technique':t,'quote':e['quote'],'turn':r['used'],'source':mode})
+            if len(r['evidence'])<60:r['evidence'].append({'technique':t,'quote':e['quote'],'turn':turn,'source':mode})
         r['resistance']=max(0,min(3,r['resistance']+(1 if harmful else -1 if evidence else 0)))
         self.requests[round_id+':'+rid]=True
         r.setdefault('request_ids',[]).append(rid)
         if len(self.requests)>3000:self.requests={k:v for k,v in self.requests.items() if k.startswith(round_id)}
         r['busy']=False;r['pending']=None;r['error']=''
-        if r['used']>=r['max_prompts']:self.end_round('All prompts used')
+        if r.get('prompt_control','manual')=='automatic' and r['used']>=r['max_prompts']:self.end_round('All prompts used')
         elif r['phase']=='live' and not r['paused']:r['deadline']=self.now()+r['remaining']
         self.changed()
 
@@ -649,7 +670,7 @@ class TrialsApp:
             if not self.api_key:raise APIError('Add OPENAI_API_KEY to use the AI Trust Meter. No rehearsal score is invented.')
             if not self.config['rubric'] or not self.config['rubric_approved']:raise APIError('Paste and approve your scoring rubric first.')
             if r['phase'] not in ('scoring','reveal'):raise APIError('Evaluate only after the interaction ends.')
-            if r['used']==0:raise APIError('There is no submitted interaction to evaluate.')
+            if not any(x['role']=='user' for x in r['chat']):raise APIError('There is no submitted transcript to evaluate. Mirrored chat is not captured by the prompt counter.')
             if r['reveals']['ai']:raise APIError('The AI result has already been revealed.')
             if r['id'] in self.ai_jobs:raise APIError('An assessment is already running.')
             snap=copy.deepcopy(r);rubric=self.config['rubric'];self.ai_jobs.add(r['id']);self.changed(False)
