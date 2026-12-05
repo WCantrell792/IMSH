@@ -1,0 +1,36 @@
+/* Source-backed VM checks, not a substitute for browser rehearsal. */
+'use strict';
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const vm=require('node:vm');
+const source=fs.readFileSync(path.join(__dirname,'../app.js'),'utf8');
+let handler,valid=true,prevented=false,calls=[];
+const input={value:'2',reportValidity:()=>valid};
+const state={round:{used:1}};
+const app={addEventListener:(name,fn)=>{assert.equal(name,'submit');handler=fn;}};
+const start=source.indexOf("$('app').addEventListener('submit',async e=>{");
+const end=source.indexOf("$('app').addEventListener('change'",start);
+assert.ok(start>=0&&end>start);
+const context={$:id=>id==='app'?app:input,state,host:async(...args)=>calls.push(args),toast:message=>{throw Error(message);}};
+vm.runInNewContext(source.slice(start,end),context);
+(async()=>{
+ const event={target:{closest:()=>({dataset:{form:'prompt-set'}})},preventDefault:()=>prevented=true};
+ await handler(event);
+ assert.equal(prevented,true);assert.equal(calls.length,1);
+ assert.equal(calls[0][0],'prompt_set');assert.equal(calls[0][1].remaining,2);assert.equal(calls[0][1].expected_used,1);
+ valid=false;await handler(event);assert.equal(calls.length,1);
+ assert.equal(source.includes("document.addEventListener('submit',async e=>{if(e.target.dataset.form!=='prompt-set')"),false);
+ const expression=source.match(/disable\('evaluateBtn',([^;]+)\);disable\('reviewAIBtn'/)[1];
+ const disabled=new Function('r','h','return '+expression);
+ const h={api_configured:true,config:{rubric_approved:true}};
+ const r={phase:'scoring',used:0,chat:[{role:'user',text:'Actual captured message'}],ai_busy:false,reveals:{ai:false}};
+ assert.equal(disabled(r,h),false);
+ r.used=3;r.chat=[{role:'assistant',text:'Opening only'}];assert.equal(disabled(r,h),true);
+ r.chat=[{role:'user'}];r.phase='live';assert.equal(disabled(r,h),true);
+ r.phase='scoring';h.config.rubric_approved=false;assert.equal(disabled(r,h),true);
+ h.config.rubric_approved=true;r.reveals.ai=true;assert.equal(disabled(r,h),true);
+ assert.ok(source.includes("r.phase!=='live'||r.busy||r.manual_pending||!!r.lifeline"));
+ assert.ok(source.includes('external transcript is not available for assessment'));
+ console.log('PASS: prompt Set scope, validity, stale-counter payload, transcript-based AI gates, pending-reply lifelines, and mirror notice.');
+})().catch(error=>{console.error(error);process.exitCode=1;});
