@@ -184,7 +184,7 @@ css.textContent=`
 .tt-share-note{font-size:11px;line-height:1.35;color:#c3cee6;margin:0 0 8px}
 .tt-share-status{font-size:11px;color:#91e2cc;margin-left:auto}
 .tt-share-video{width:100%;height:100%;min-height:0;object-fit:contain;background:#080d20;border-radius:12px}
-.tt-video-wrap{flex:1;min-height:0;overflow:hidden;border:1px solid #8875c9;border-radius:12px;background:#080d20}
+.tt-video-wrap{flex:1;min-height:0;overflow:hidden;border:1px solid #75a3c9;border-radius:12px;background:#080d20}
 .tt-video-wrap[hidden]{display:none}
 .tt-bot-panel> #stageChat{flex:1;min-height:0;overflow:auto}
 .stage-middle.tt-expanded{grid-template-columns:minmax(0,1fr)}
