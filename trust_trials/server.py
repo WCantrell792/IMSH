@@ -266,7 +266,7 @@ class TrialsApp:
     def resume(self):
         r=self.round
         if r['phase']!='live': raise APIError('Only a live round can resume.')
-        if r['busy']: raise APIError('Simon is still responding.')
+        if r['busy'] or r['pending']: raise APIError('Simon is still responding.')
         r['paused']=False; r['deadline']=self.now()+r['remaining']
 
     def end_round(self, reason):
@@ -449,6 +449,8 @@ class TrialsApp:
                 new_config=copy.deepcopy(self.config)
                 new_config['duration']=integer(d,'duration',30,1800)
                 new_config['max_prompts']=integer(d,'max_prompts',1,12)
+                if r['phase']=='ready' and new_config['max_prompts']<r['used']:
+                    raise APIError('The prompt limit cannot be below prompts already used. Undo or reset the counter, or prepare a fresh round first.',409)
                 for k in ('rehearsal','pause_lifelines','reactions','suggestions','rubric_approved','toolkit_approved'):
                     new_config[k]=d.get(k) is True
                 new_config['rubric']=clean_text(d,'rubric',16000)
@@ -511,7 +513,7 @@ class TrialsApp:
 
     def use_lifeline(self, name):
         r=self.round
-        if r['phase']!='live' or r['busy']:raise APIError('Use a lifeline during play, between replies.')
+        if r['phase']!='live' or r['busy'] or r['pending']:raise APIError('Use a lifeline during play, between replies.')
         if name not in ('audience','friend','toolkit'):raise APIError('Unknown lifeline.')
         if r['lifelines'][name]:raise APIError('This lifeline was already used in this round.')
         if r['lifeline']:raise APIError('Finish the active lifeline first.')
