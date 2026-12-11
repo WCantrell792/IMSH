@@ -373,3 +373,60 @@ if(!document.getElementById('ttShareToolbar'))observer.observe(document.getEleme
 .stage-shell{font-family:Arial,Helvetica,sans-serif}
 @media(max-width:1000px){.stage-top{grid-template-columns:1fr 1fr!important}.stage-top .tt-mayo-logo{width:48px;height:64px;grid-column:2;justify-self:end}}
 `;document.head.appendChild(s)})();
+
+/* Experiment presentation layer. Existing actions, APIs and media sharing remain unchanged. */
+(() => {
+'use strict';
+const app=document.getElementById('app');
+if(!app)return;
+function brand(){
+ for(const el of app.querySelectorAll('.brand-wrap:not([data-experiment-brand])')){
+  el.dataset.experimentBrand='true';el.classList.add('tt-experiment-brand');
+  el.innerHTML='<svg class="tt-experiment-flask" viewBox="0 0 64 76" aria-hidden="true"><path d="M23 5h18M26 5v23L8 60q-4 9 6 10h36q10-1 6-10L38 28V5" fill="#073c57" stroke="#8df5ff" stroke-width="3" stroke-linejoin="round"/><path d="M19 49h26l9 15H10Z" fill="#0bc7ee" opacity=".65"/><circle cx="25" cy="43" r="5" fill="#ffdc39"/><circle cx="40" cy="44" r="5" fill="#ffdc39"/><path d="M16 60v-3a9 9 0 0 1 18 0v3M33 60v-3a8 8 0 0 1 16 0v3" fill="#ffdc39"/><circle cx="32" cy="16" r="3" fill="#ffdc39"/></svg><div><div class="tt-experiment-word">TRUST TRIALS</div><div class="tt-experiment-sub">THE DEBRIEFING EXPERIMENT</div></div>';
+ }
+}
+function projector(){
+ const toolbar=document.getElementById('ttShareToolbar');
+ const live=document.getElementById('ttLiveView'),qr=document.getElementById('ttQrView');
+ const gallery=document.querySelector('.stage-gallery'),results=document.querySelector('.stage-results');
+ if(!toolbar||!live||!qr||!gallery||!results)return;
+ const panel=toolbar.closest('.tt-bot-panel'),tabs=panel.querySelector('.tt-projector-tabs');
+ if(!tabs||tabs.dataset.experimentTabs)return;
+ tabs.dataset.experimentTabs='true';tabs.setAttribute('aria-label','Projector views');
+ panel.closest('.stage-shell').classList.add('tt-experiment-stage');
+ const simon=document.getElementById('ttLiveTab'),qrTab=document.getElementById('ttQrTab');
+ simon.textContent='Simon';qrTab.textContent='QR Code';
+ const galleryTab=document.createElement('button'),resultsTab=document.createElement('button');
+ galleryTab.id='ttGalleryTab';galleryTab.textContent='Peanut Gallery';
+ resultsTab.id='ttResultsTab';resultsTab.textContent='Voting Results';
+ gallery.id='ttGalleryView';results.id='ttResultsView';
+ for(const el of [gallery,results])el.classList.add('tt-experiment-pane');
+ const entries=[[simon,live],[galleryTab,gallery],[resultsTab,results],[qrTab,qr]];
+ for(const [tab,pane] of entries){
+  tab.type='button';tab.setAttribute('role','tab');tab.setAttribute('aria-controls',pane.id);
+  pane.setAttribute('role','tabpanel');pane.setAttribute('aria-labelledby',tab.id);pane.tabIndex=0;
+  tabs.append(tab);
+ }
+ panel.append(gallery,results);
+ let selected=0;
+ function select(index,focus=false){
+  selected=index;
+  entries.forEach(([tab,pane],i)=>{pane.hidden=i!==index;tab.setAttribute('aria-selected',String(i===index));tab.tabIndex=i===index?0:-1;});
+  if(focus)entries[index][0].focus();
+ }
+ // Capture prevents the original two-tab handler from exposing two panels at once.
+ tabs.addEventListener('click',e=>{
+  const i=entries.findIndex(([tab])=>tab===e.target.closest('button'));
+  if(i<0)return;e.preventDefault();e.stopImmediatePropagation();select(i);
+ },true);
+ tabs.addEventListener('keydown',e=>{
+  if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
+  e.preventDefault();e.stopImmediatePropagation();
+  select(e.key==='Home'?0:e.key==='End'?3:(selected+(e.key==='ArrowRight'?1:3))%4,true);
+ },true);
+ select(0);
+}
+function refresh(){brand();projector();}
+refresh();
+new MutationObserver(refresh).observe(app,{childList:true,subtree:true});
+})();
