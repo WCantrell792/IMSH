@@ -20,7 +20,7 @@ function fill(id,value){if(document.activeElement!==$(id))$(id).value=value??'';
 function hidden(id,hide){$(id).hidden=hide;}
 function drawDial(){
  const v=box.value;$('needle').setAttribute('transform','rotate('+(v===null?0:v*1.8)+' 170 170)');
- $('needle').style.visibility=v===null?'hidden':'visible';$('dialNumber').textContent=v===null?'Not rated':v;
+ $('needle').style.visibility=v===null?'hidden':'visible';$('dialNumber').textContent=v===null?'Not rated':v;$('dial').classList.toggle('unrated',v===null);
  if(v===null)$('dial').removeAttribute('aria-valuenow');else $('dial').setAttribute('aria-valuenow',v);
  $('dial').setAttribute('aria-valuetext',v===null?'Not rated':v+' out of 100');
  $('dial').setAttribute('aria-disabled',String(!online||!box.open));
@@ -84,7 +84,7 @@ function render(s){
  $('count').textContent=f.count+' contributing browser session'+(f.count===1?'':'s')+' | '+F.fmt(f.elapsed)+' elapsed';
  $('joinLink').textContent=s.url+'/';$('joinLink').href=s.url+'/';
  hidden('graphPanel',!f.graph_revealed);if(f.graph_revealed)graph(f);
- $('transcript').innerHTML=r.chat.map(m=>'<article class="transcriptEntry"><strong>'+E((m.role==='user'?'Group':r.case.character)+' | Turn '+m.turn+(m.elapsed_seconds!=null?' | '+F.fmt(m.elapsed_seconds):' | time unknown'))+'</strong>'+E(m.text)+'</article>').join('');
+ // Transcript presentation is rendered by the experiment layout below.
  $('sendChat').disabled=!online||r.phase!=='live'||r.paused||r.busy||r.manual_pending||r.used>=r.max_prompts||!!r.lifeline;
  $('chatStatus').textContent=r.error||(r.busy?'Character response in progress...':r.manual_pending?'Faculty response pending.':'Only built-in messages are captured automatically.');
  $('commentForm').hidden=!s.suggestions_enabled||!['live','scoring','debrief'].includes(r.phase);
@@ -198,4 +198,153 @@ bind('loadVideo',()=>{
 });
 window.addEventListener('offline',()=>{online=false;say('Offline: dial submission disabled until reconnect.',true);drawDial();});
 window.addEventListener('online',poll);document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll();});
+
+/* Approved experiment dashboard. Layout only; original requests, auth and outbox retained. */
+const TTIcons={
+ flask:'<path d="M14 3h12M17 3v14L7 34q-3 6 4 6h18q7 0 4-6L23 17V3"/><path d="M12 28h16"/><circle cx="17" cy="31" r="2"/><circle cx="23" cy="35" r="2"/><circle cx="20" cy="24" r="1"/>',
+ person:'<circle cx="20" cy="11" r="6"/><path d="M8 34v-5q0-10 12-10t12 10v5z"/>',
+ people:'<circle cx="16" cy="11" r="6"/><path d="M5 33v-5q0-10 11-10t11 10v5zM27 6q10 0 7 10M30 21q8 2 7 12"/>',
+ robot:'<rect x="5" y="12" width="30" height="23" rx="6"/><path d="M20 12V5M16 5h8M1 19v10M39 19v10M12 28h16"/><circle cx="13" cy="21" r="2"/><circle cx="27" cy="21" r="2"/>',
+ chat:'<path d="M8 29 3 37l13-5q21 4 21-14Q37 4 20 4T3 18q0 7 5 11z"/><path d="M11 18h2m5 0h2m5 0h2"/>',
+ graph:'<path d="M5 5v30h31M9 27l9-10 8 5L36 8M28 8h8v8"/>',
+ qr:'<path d="M4 4h11v11H4zM25 4h11v11H25zM4 25h11v11H4zM24 22h6v7h6v7H24zM20 4v12M4 20h15v16M29 19h7"/>',
+ cross:'<path d="M14 4h12v10h10v12H26v10H14V26H4V14h10z"/>',
+ star:'<path d="m20 2 5 10 11-5-5 12 7 7-12 1-6 11-5-11-12-1 7-7L5 7l11 5z"/>',
+ scope:'<path d="M5 5v12q0 14 13 14t13-10v-4M2 5h6m7 0h6M18 5v12q0 6-6 6T5 17"/><circle cx="31" cy="12" r="5"/>',
+ phone:'<path d="m8 4 7 9-5 5q5 10 13 13l5-5 9 6-5 7Q10 37 2 12z"/>',
+ book:'<path d="M20 8Q9 1 3 5v28q9-3 17 4 8-7 17-4V5q-6-4-17 3v29"/>',
+ send:'<path d="m3 17 34-13-12 34-7-14zM18 24 37 4"/>'
+};
+function ttIcon(name){return '<svg class="tt-icon" viewBox="0 0 40 44" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+TTIcons[name]+'</svg>';}
+function ttNode(tag,id,html=''){const n=document.createElement(tag);if(id)n.id=id;n.innerHTML=html;return n;}
+let ttTab='bot',ttAudienceTab='meter',ttRound=null,ttRevealed=false,ttChatKey='';
+function ttBuild(){
+ document.body.dataset.view=view;
+ const w=$('workshop'),hero=w.querySelector('.hero'),header=document.querySelector('header');
+ header.innerHTML='<a class="tt-brand" href="/" aria-label="Trust Trials audience">'+ttIcon('flask')+'<span><b>TRUST TRIALS</b><em>THE DEBRIEFING EXPERIMENT</em></span></a>';
+ hero.prepend(header);hero.classList.add('tt-top');
+ const team=ttNode('div','tt-team','<small>TEAM / ROUND</small>');team.append($('group'));hero.append(team);
+ const clock=ttNode('div','tt-clock');clock.append($('timer'),$('phase'));hero.append(clock);
+ const prompts=ttNode('div','tt-prompts','<small>PROMPTS REMAINING</small><div id="tt-lights" aria-hidden="true"></div>');prompts.append($('prompts'));hero.append(prompts);
+ hero.append(ttNode('div','tt-mayo','MAYO<br>CLINIC<span>'+ttIcon('cross')+'</span>'));
+ const roles=['Nephrologist','EM Attending','EM Resident','Dialysis RN','Paramedic','RRT RN'];
+ const icons=['person','scope','person','cross','star','cross'];
+ const chars=ttNode('nav','tt-characters');chars.setAttribute('aria-label','Video characters');
+ roles.forEach((role,i)=>{const b=ttNode('button','tt-role-'+i,ttIcon(icons[i])+'<span>'+role+'</span>');b.type='button';b.dataset.case=String(i);chars.append(b);});
+ hero.after(chars);
+ const tabs=ttNode('div','tt-tabs');tabs.setAttribute('role','tablist');tabs.setAttribute('aria-label','Presenter views');
+ for(const [key,label,icon] of [['bot','Bot Window','robot'],['qr','QR Code','qr'],['graph','Trust Score Graph','graph']]){
+  const b=ttNode('button','tt-tab-'+key,ttIcon(icon)+label);b.type='button';b.dataset.tab=key;b.setAttribute('role','tab');tabs.append(b);
+ }
+ const desk=ttNode('div','tt-desk');desk.append(tabs,$('transcriptPanel'));
+ const join=ttNode('section','tt-join');join.append($('projector').querySelector('.join'));desk.append(join,$('graphPanel'));
+ const side=ttNode('div','tt-side');side.append($('projector'),$('commentsPanel'));
+ const workspace=ttNode('div','tt-workspace');workspace.append(desk,side);w.append(workspace);
+ const average=$('projector'),heading=ttNode('h2',null,'LIVE AUDIENCE AVERAGE');average.prepend(heading);
+ const metric=ttNode('div','tt-metric'),question=ttNode('div','tt-metric-question');question.append($('projectQuestion'));
+ const ring=ttNode('div','tt-ring','<svg viewBox="0 0 160 160" aria-hidden="true"><defs><linearGradient id="tt-ring-gradient"><stop stop-color="#ffed00"/><stop offset="1" stop-color="#00e742"/></linearGradient></defs><circle cx="80" cy="80" r="68" fill="none" stroke="url(#tt-ring-gradient)" stroke-width="14"/></svg>');ring.append($('average'));ring.append(ttNode('span',null,'/100'));
+ const count=ttNode('div','tt-count',ttIcon('people'));count.append(ttNode('strong','tt-contributors','0'),ttNode('span',null,'responding'),$('count'));
+ metric.append(question,ring,count);average.append(metric);
+ $('commentsPanel').querySelector('h2').innerHTML=ttIcon('chat')+'PEANUT GALLERY <span>— LIVE AUDIENCE COMMENTS</span><small id="tt-live">LIVE</small>';
+ $('transcriptPanel').querySelector('h2').id='tt-bot-heading';
+ $('chatText').placeholder='Type a message to Simon…';
+ $('sendChat').innerHTML=ttIcon('send');$('sendChat').setAttribute('aria-label','Send to character');$('sendChat').title='Send to character';
+ const foot=ttNode('div','tt-footer');
+ const life=ttNode('div','tt-lifeline-bar');
+ for(const [key,label,icon] of [['audience','Audience','people'],['friend','Friend','phone'],['toolkit','Toolkit','book']]){
+  const b=ttNode('button','tt-life-'+key,ttIcon(icon)+label);b.type='button';b.dataset.quickLife=key;life.append(b);
+ }
+ foot.append(life);
+ const bottom=ttNode('div','tt-bottom');bottom.append($('notice'),$('mode'));bottom.append(ttNode('span',null,'IMSH · Fictional simulation, not an assessment of professional competence'));
+ foot.append(bottom);workspace.after(foot);
+ const audienceTabs=ttNode('div','tt-audience-tabs');audienceTabs.setAttribute('role','tablist');audienceTabs.setAttribute('aria-label','Audience views');
+ for(const [key,label,icon] of [['meter','Trust Meter','graph'],['gallery','Peanut Gallery','chat']]){
+  const b=ttNode('button','tt-audience-'+key,ttIcon(icon)+label);b.type='button';b.dataset.audienceTab=key;b.setAttribute('role','tab');audienceTabs.append(b);
+ }
+ $('audience').before(audienceTabs);
+ const gallery=ttNode('section','tt-audience-gallery');
+ const privacy=$('commentForm').nextElementSibling;gallery.append($('commentForm'));if(privacy)gallery.append(privacy);
+ $('audience').after(gallery);
+ if(view==='audience')gallery.prepend($('commentsPanel'));
+ $('audience').prepend(ttNode('h3',null,'LIVE RATING'));
+ const svg=$('dial').querySelector('svg');
+ svg.insertAdjacentHTML('afterbegin','<defs><linearGradient id="tt-dial-gradient"><stop stop-color="#ff355b"/><stop offset=".5" stop-color="#ffe600"/><stop offset="1" stop-color="#00dc35"/></linearGradient></defs>');
+ $('needle').innerHTML='<circle cx="30" cy="170" r="16"/>';
+ $('dialNumber').setAttribute('y','147');svg.insertAdjacentHTML('beforeend','<text class="tt-out-of" x="170" y="179" text-anchor="middle">/100</text>');
+ const focus=ttNode('p','tt-focus',ttIcon('people')+'Focus on what is said and done in the conversation.');$('ratingStatus').before(focus);
+ const help=ttNode('details','tt-rating-help','<summary>Rating guidance & privacy</summary>');help.append($('scope'),$('dialHelp'));$('withdraw').after(help);
+ // Keep private controls and setup outside the projected dashboard.
+ w.append($('learning'),$('faculty'),$('videoPanel'));
+ $('videoPanel').hidden=view!=='host';
+}
+ttBuild();
+function ttSelectTabs(){
+ const display=view!=='audience';
+ $('tt-workspace').hidden=!display;$('tt-characters').hidden=!display;$('tt-tabs').hidden=!display;
+ $('tt-audience-tabs').hidden=display;$('tt-audience-gallery').hidden=display||ttAudienceTab!=='gallery';
+ $('audience').hidden=display||ttAudienceTab!=='meter';
+ if(display){
+  $('transcriptPanel').hidden=ttTab!=='bot';$('tt-join').hidden=ttTab!=='qr';
+  $('graphPanel').hidden=ttTab!=='graph'||!state?.round.feedback.graph_revealed;
+ }
+ for(const key of ['bot','qr','graph']){$('tt-tab-'+key).setAttribute('aria-selected',String(ttTab===key));$('tt-tab-'+key).tabIndex=ttTab===key?0:-1;}
+ for(const key of ['meter','gallery']){$('tt-audience-'+key).setAttribute('aria-selected',String(ttAudienceTab===key));$('tt-audience-'+key).tabIndex=ttAudienceTab===key?0:-1;}
+}
+const ttOriginalRender=render;
+render=function(s){
+ const scroll=$('transcript').scrollTop,nearBottom=scroll+$('transcript').clientHeight>=$('transcript').scrollHeight-50;
+ ttOriginalRender(s);
+ const r=s.round,f=r.feedback;
+ if(ttRound!==r.id){ttRound=r.id;ttTab='bot';ttRevealed=false;ttChatKey='';}
+ if(f.graph_revealed&&!ttRevealed){ttTab='graph';ttRevealed=true;}
+ $('tt-team').querySelector('small').textContent='TEAM / ROUND '+r.number;
+ $('group').textContent=r.team;
+ $('timer').textContent=F.fmt(r.remaining);
+ $('phase').textContent=r.phase==='scoring'?'Debrief ended':r.phase;
+ $('prompts').textContent=(r.max_prompts-r.used)+' prompts left · '+(r.phase==='ready'?'Prepare':r.prompt_control);
+ $('tt-lights').innerHTML=Array.from({length:r.max_prompts},(_,i)=>'<i class="'+(i<r.max_prompts-r.used?'on':'')+'"></i>').join('');
+ $('average').textContent=f.average===null?(f.count?'Hidden':'—'):f.average.toFixed(1);
+ $('tt-ring').classList.toggle('empty',f.average===null);
+ $('tt-contributors').textContent=f.count;
+ $('tt-live').textContent=r.rating_open?'LIVE':'PAUSED';
+ $('tt-bot-heading').textContent='SIMON — LIVE BOT WINDOW · '+r.case.character;
+ $('tt-tab-graph').disabled=!f.graph_revealed;
+ $('tt-tab-graph').title=f.graph_revealed?'Review audience perception over time':'Available after faculty reveals the timeline';
+ for(const b of $('tt-characters').children){
+  const selected=Number(b.dataset.case)===Number(r.case_id)||b.querySelector('span').textContent===r.case.character;
+  b.setAttribute('aria-pressed',String(selected));b.disabled=view!=='host'||r.phase==='live'||r.busy;
+  b.title=view==='host'?'Select for the next round':'Faculty selects the character';
+ }
+ const key=JSON.stringify(r.chat);
+ if(key!==ttChatKey){
+  $('transcript').innerHTML=r.chat.map(m=>'<article class="transcriptEntry '+(m.role==='user'?'team':'bot')+'">'+ttIcon(m.role==='user'?'people':'robot')+'<div><strong>'+E(m.role==='user'?'Team':'Simon ('+r.case.character+')')+'</strong><p>'+E(m.text)+'</p></div></article>').join('');
+  ttChatKey=key;
+ }
+ $('transcript').scrollTop=nearBottom?$('transcript').scrollHeight:scroll;
+ for(const name of ['audience','friend','toolkit']){
+  const b=$('tt-life-'+name);b.disabled=!['host','team'].includes(view)||r.lifelines[name]||r.phase!=='live'||r.busy||r.manual_pending||!!r.lifeline;
+ }
+ $('videoPanel').hidden=view!=='host';
+ ttSelectTabs();
+};
+document.addEventListener('click',ev=>{
+ const b=ev.target.closest('button');if(!b)return;
+ if(b.dataset.tab){ttTab=b.dataset.tab;ttSelectTabs();}
+ if(b.dataset.audienceTab){ttAudienceTab=b.dataset.audienceTab;ttSelectTabs();}
+ if(b.dataset.case&&view==='host'){$('character').value=b.dataset.case;$('character').focus();$('prepareForm').scrollIntoView({block:'center',behavior:'smooth'});}
+ if(b.dataset.quickLife){
+  const name=b.dataset.quickLife;
+  const p=view==='team'?api('/api/lifeline',{round_id:state.round.id,name}):action('lifeline',{name});
+  p.then(poll).catch(e=>say(e.message,true));
+ }
+});
+document.addEventListener('keydown',ev=>{
+ if(!['ArrowLeft','ArrowRight','Home','End'].includes(ev.key))return;
+ const b=ev.target.closest('[role=tab]');if(!b)return;
+ const tabs=[...b.parentElement.querySelectorAll('[role=tab]:not(:disabled)')],index=tabs.indexOf(b);
+ const next=ev.key==='Home'?tabs[0]:ev.key==='End'?tabs.at(-1):tabs[(index+(ev.key==='ArrowRight'?1:tabs.length-1))%tabs.length];
+ ev.preventDefault();next.click();next.focus();
+});
+ttSelectTabs();
+
 poll();setInterval(poll,1500);setInterval(flush,300);

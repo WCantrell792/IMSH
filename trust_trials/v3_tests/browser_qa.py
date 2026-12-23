@@ -44,12 +44,27 @@ try:
         a.locator('#dial').focus();a.keyboard.press('End')
         expect(a.locator('#ratingStatus')).to_contain_text('Saved: 100',timeout=10000)
         a.screenshot(path=str(out/'mobile-dial.png'),full_page=True)
+        assert a.evaluate('document.documentElement.scrollWidth <= innerWidth'), 'Phone horizontal overflow'
         screen=browser.new_context(viewport={'width':1920,'height':1080}).new_page()
         screen.goto('http://127.0.0.1:8765/screen')
         expect(screen.locator('#average')).to_contain_text('100.0',timeout=10000)
         expect(screen.locator('#graphPanel')).to_be_hidden()
+        expect(screen.locator('#tt-characters button')).to_have_count(6)
+        expect(screen.locator('#tt-tab-bot')).to_have_attribute('aria-selected','true')
+        screen.locator('#tt-tab-qr').click()
+        expect(screen.locator('#tt-join')).to_be_visible()
+        screen.locator('#tt-tab-bot').click()
+        expect(screen.locator('#transcriptPanel')).to_be_visible()
+        screen.screenshot(path=str(out/'approved-layout-projector.png'),full_page=True)
+        for width,height in [(1366,768),(1920,1080)]:
+            screen.set_viewport_size({'width':width,'height':height})
+            assert screen.evaluate('document.documentElement.scrollWidth <= innerWidth'), 'Projector horizontal overflow'
+            assert screen.locator('#tt-footer').bounding_box()['y'] + screen.locator('#tt-footer').bounding_box()['height'] <= height, 'Dashboard requires vertical scrolling'
+        screen.set_viewport_size({'width':1920,'height':1080})
+        a.locator('#tt-audience-gallery').click()
         a.locator('#comment').fill('Specific perspective invitation.')
         a.locator('#commentForm button').click()
+        a.locator('#tt-audience-meter').click()
         expect(host.locator('#queue')).to_contain_text('Specific perspective invitation.',timeout=10000)
         host.get_by_text('Faculty notes, moderation, and history',exact=True).click()
         host.locator('[data-status=approved]').click()
