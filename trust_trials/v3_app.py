@@ -17,6 +17,12 @@ class LiveTrialsApp(core.TrialsApp):
         super().__init__(*args,**kwargs)
         if not self.config.get('emoji_reactions_restored'):
             self.config.update(reactions=True,emoji_reactions_restored=True)
+        # Adopt the approved character-confidence question for future rounds.
+        # Never relabel ratings collected under a different question.
+        if not self.config.get('approved_character_question_v1'):
+            self.config.update(question_id='character',approved_character_question_v1=True)
+            if self.round['phase']=='ready' and not self.round['votes']:
+                self.round['feedback']['question']=copy.deepcopy(QUESTIONS['character'])
         f=self.round['feedback']
         if self.round['phase'] not in ('ready','live') and f['ended_at'] is None:
             f['ended_at']=self.now()
@@ -39,7 +45,7 @@ class LiveTrialsApp(core.TrialsApp):
                 old=core.TrialsApp.export_round(self,self.round)
                 old['legacy']=True
                 self.history=(self.history+[old])[-100:]
-            self.config.update(schema_version=SCHEMA,cases=character_cases(),question_id='conversation',
+            self.config.update(schema_version=SCHEMA,cases=character_cases(),question_id='character',
                 show_live_average=True,rehearsal=True,rubric_approved=False,reactions=False,winner='')
             self.round=None
         if len(self.config['cases'])!=6 or self.config.get('question_id') not in QUESTIONS:
