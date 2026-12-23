@@ -18,3 +18,6 @@ body[data-view=audience]{max-width:520px;margin:auto;padding:14px}body[data-view
 .dial.unrated #dialNumber{font-size:36px}body[data-view=audience] #notice{display:block;max-width:none;margin:10px 0;font-size:12px}body[data-view=audience] #tt-bottom{display:block}body[data-view=audience] #tt-bottom #mode,body[data-view=audience] #tt-bottom>span,body[data-view=audience] #tt-lifeline-bar{display:none}body[data-view=audience] #tt-footer{display:block;margin-top:10px}
 
 mark{background:none;color:#ffff41}#projectQuestion{font-size:clamp(14px,1.25vw,20px)}#tt-tabs button:disabled{opacity:.65}#tt-transcript-empty{color:#bed3df}
+/* Keep the projected dashboard within standard laptop height and bound long chats. */
+#transcript{flex:0 1 auto;max-height:clamp(245px,32vh,450px)}
+@media(min-width:801px) and (max-width:1599px){body[data-view=screen] #tt-desk{min-height:420px}body[data-view=screen] #tt-footer{margin-top:14px}}
