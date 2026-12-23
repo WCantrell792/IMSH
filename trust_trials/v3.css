@@ -91,3 +91,7 @@ mark{background:none;color:#ffff41}#projectQuestion{font-size:clamp(14px,1.25vw,
 .tt-floating-reaction{position:absolute;bottom:0;font-size:42px;animation:tt-reaction-rise 4.2s ease-out forwards}
 @keyframes tt-reaction-rise{from{transform:translateY(0);opacity:1}to{transform:translateY(-75vh);opacity:0}}
 @media(prefers-reduced-motion:reduce){.tt-floating-reaction{animation:none;bottom:18%;}}
+
+/* Supplied stacked Mayo Clinic wordmark and three shields; logo-only change. */
+#tt-mayo{font-family:Arial,sans-serif;padding-left:9px}
+#tt-mayo img{display:block;width:60px;max-width:100%;height:auto;margin:0 auto;object-fit:contain}
