@@ -82,6 +82,7 @@ class LiveTrialsApp(core.TrialsApp):
             out['round']['feedback']=public_feedback(f,r['votes'],self.now(),view=='host' or released,
                 view=='host' or (view in ('screen','team') and (f['show_average'] or released)))
             out['round']['audience_average']=out['round']['feedback']['average']
+            out['round']['show_average']=f['show_average']
             out['round']['rating_open']=r['phase']=='live' and r['voting'] and not r['paused']
             out['round']['my_sequence']=f['sequences'].get(uid,-1) if view=='audience' else None
             for k in ('judges','judge_ready','ai','ai_ready','ai_reviewed','ai_busy','reveals'):
@@ -196,7 +197,7 @@ class LiveTrialsApp(core.TrialsApp):
                     r['feedback']['show_average']=self.config['show_live_average']
                 self.changed();return result
             elif op=='import_transcript':
-                if r['phase'] not in ('scoring','debrief') or len(r['chat'])>1 or r['id'] in self.ai_jobs:raise core.APIError('Import after external play into a round without captured exchanges.',409)
+                if r['phase'] not in ('scoring','debrief') or len(r['chat'])>1 or r['feedback']['transcript_source']!='Built-in chat' or r['id'] in self.ai_jobs:raise core.APIError('Import after external play into a round without captured exchanges.',409)
                 entries=d.get('entries')
                 if not isinstance(entries,list) or not 1<=len(entries)<=100:raise core.APIError('Provide 1-100 reviewed transcript entries.')
                 checked=[];turn=0

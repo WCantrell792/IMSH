@@ -107,6 +107,7 @@ function render(s){
   $('lifelines').innerHTML=life+(r.lifeline?'<button type="button" data-op="finish_lifeline">Finish lifeline</button>':'');
   $('teamLink').href=h.links.team;
   $('counterMode').textContent='Counter: '+r.prompt_control+' (switch)';
+  $('averageToggle').textContent=r.show_average?'Hide live projector average':'Show live projector average';
   $('manual').textContent=h.manual?'Manual responses (switch)':'AI / rehearsal responses (switch)';
   hidden('manualPanel',!r.manual_pending);$('pendingText').textContent=r.pending_text;
   $('analysis').textContent=h.analysis?JSON.stringify(h.analysis,null,2)+(h.analysis_reviewed?'\nFaculty reviewed.':'\nDraft: review required.'):'No AI behavior review. This is optional; no score is generated.';
@@ -155,7 +156,7 @@ bind('minusPrompt',()=>action('prompt_adjust',{delta:-1,expected_used:state.roun
 bind('plusPrompt',()=>action('prompt_adjust',{delta:1,expected_used:state.round.used}));
 bind('resetPrompts',()=>action('prompt_reset',{expected_used:state.round.used}));
 bind('manual',()=>action('manual',{enabled:!state.host.manual}));
-bind('averageToggle',()=>action('show_average',{show:state.round.feedback.average===null}));
+bind('averageToggle',()=>action('show_average',{show:!state.round.show_average}));
 bind('rotate',()=>{if(confirm('Replace group link and invalidate current group access?'))return action('rotate_links',{role:'team'});});
 form('manualForm',async()=>{await action('manual_reply',{text:$('manualText').value,techniques:[]});$('manualText').value='';});
 bind('cancelPending',()=>action('cancel_pending'));
