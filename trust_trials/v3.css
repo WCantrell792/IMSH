@@ -74,3 +74,10 @@ mark{background:none;color:#ffff41}#projectQuestion{font-size:clamp(14px,1.25vw,
  body[data-view=screen] #projector{padding:12px}
  body[data-view=screen] #tt-bottom{margin-top:6px}
 }
+
+/* Reserve space for the educational disclaimer outside main as well. */
+@media (min-width:801px){
+ body[data-view=screen]{height:100vh;height:100dvh;display:grid;grid-template-rows:minmax(0,1fr) auto;gap:6px}
+ body[data-view=screen] #main{height:100%;min-height:0;width:100%}
+ body[data-view=screen]>footer{padding:4px 12px}
+}
