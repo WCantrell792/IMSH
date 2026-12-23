@@ -16,7 +16,7 @@ This release replaces the separate audience/judge/AI score-card game with live a
 ## Workshop flow
 1. Open /host privately and sign in with HOST_PASSWORD. Never project this private view or its capability link.
 2. Play the approved shared simulation video on /screen using a compatible local file, or the approved mctools-my.sharepoint.com embed. Local files stay in the browser; playback is not synchronized. SharePoint authentication, source authorization and embedding restrictions remain outside this application's control.
-3. Prepare a fresh group and one of six characters: RRT RN (rapid response nurse), Pharmacist, Learner, ICU RN, Senior Resident, Junior Resident. Draft scenarios are NOT verified transcripts. Review the final video and approve each draft in settings before non-rehearsal use.
+3. Prepare a fresh group and one of six characters: Nephrologist, EM Attending, EM Resident, Dialysis RN, Paramedic, RRT RN (rapid response nurse). Draft scenarios are NOT verified transcripts. Review the final video and approve each draft in settings before non-rehearsal use.
 4. Choose the question before starting. Default: conditions for an open and honest debrief. Optional: confidence in the fictional character. These are different constructs and are never silently relabeled mid-round.
 5. Start the debrief. Ratings open only while live and unpaused. The audience explicitly moves the dial; no default 50 is submitted. One latest active rating per signed browser session contributes to the mean. A participant can withdraw without submitting zero. Arrow keys adjust by one, Shift+arrow by ten, Home/End select endpoints.
 6. Use built-in dialogue for automatic capture; or use the manual counter for external role-play. Manual counter changes do not fabricate dialogue. Use reviewed transcript import after external play if qualitative review is desired. Imported messages have unknown times, not invented exchange timestamps.
@@ -25,7 +25,7 @@ This release replaces the separate audience/judge/AI score-card game with live a
 9. Export event JSON, setup JSON, dialogue, six external-character fallback prompts and aggregate timeline CSV.
 
 ## Interpretation and privacy
-The graph is a descriptive audience-perception series, NOT measured actual trust, validated competence, psychometric assessment or a causal effect estimate. It is an aggregate step function: ratings are carried forward until changed or withdrawn; no interpolation is implied. The contributing-browser count, sampled range and descriptive population SD are not confidence intervals. Multiple browsers, cookie clearing or session expiry can create additional identities. This is not a verified-person voting system.
+The graph is a descriptive audience-perception series, NOT measured actual trust, validated competence, psychometric assessment or a causal effect estimate. It is an aggregate step function: ratings are carried forward until changed or withdrawn; no interpolation is implied. The contributing-browser count, sampled minimum and maximum are not confidence intervals. Multiple browsers, cookie clearing or session expiry can create additional identities. This is not a verified-person voting system.
 
 Phones do not receive the live mean, to reduce anchoring. Faculty can choose whether the projector and group controller show it. The timeline is not delivered publicly until the host reveals it after play.
 

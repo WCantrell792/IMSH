@@ -42,7 +42,7 @@ def character_cases():
     for i, (role, (opening, focus)) in enumerate(zip(ROLES, perspectives)):
         result.append(dict(
             id=i, title=role, character=role, badge='VIDEO CHARACTER / DEBRIEFING PRACTICE',
-            prompt=f'Debrief the fictional {role} from the shared simulation video. Explore observable interactions, reasoning, and possible next steps. Do not assume facts that have not been established.',
+            prompt=f'Debrief the fictional {role} from the shared simulation video. Explore observable interactions, reasoning, and possible next steps. Do not assume facts that have not been established.' + (' RRT RN means rapid response nurse.' if role == 'RRT RN' else ''),
             opening=opening, concern=focus,
             persona=f'Portray only the fictional {role} from the workshop simulation, not the real actor. {focus} Use only faculty-approved case facts. If a fact is absent, say it is not established rather than inventing it. Respond to genuine curiosity and specific observations; never become agreeable merely because time or turns pass. Acknowledge uncertainty. Do not provide clinical treatment instructions.',
             targets=['observation', 'perspective', 'acknowledge', 'invite', 'agreement'], threshold=3,

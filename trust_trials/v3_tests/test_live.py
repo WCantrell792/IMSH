@@ -21,11 +21,11 @@ class LiveTests(unittest.TestCase):
     def vote(self,client=None,score=50,sequence=1,**kw):
         return (client or self.a).post('/api/audience',{'op':'vote','round_id':self.app.round['id'],'score':score,'sequence':sequence,**kw})
     def test_six_characters_and_rapid_response_nurse(self):
-        self.assertEqual([c['character'] for c in self.app.config['cases']],['RRT RN','Pharmacist','Learner','ICU RN','Senior Resident','Junior Resident'])
+        self.assertEqual([c['character'] for c in self.app.config['cases']],['Nephrologist','EM Attending','EM Resident','Dialysis RN','Paramedic','RRT RN'])
         for i in range(6):
             self.assertEqual(self.h.host('prepare',case_id=i,team='Group')[0],200)
             self.assertEqual(self.app.round['case_id'],i)
-        self.assertIn('rapid response nurse',self.app.config['cases'][0]['prompt'].lower())
+        self.assertIn('rapid response nurse',self.app.config['cases'][5]['prompt'].lower())
     def test_no_default_and_first_real_value(self):
         self.start()
         self.assertEqual(self.app.round['votes'],{})
@@ -138,7 +138,7 @@ class LiveTests(unittest.TestCase):
     def test_settings_question_frozen_during_live(self):
         self.start();cfg=copy.deepcopy(self.app.config);cfg['question_id']='character'
         self.assertEqual(self.h.host('config',**cfg)[0],400)
-        self.assertEqual(self.app.round['feedback']['question']['id'],'conversation')
+        self.assertEqual(self.app.round['feedback']['question']['id'],'conversation-v1')
     def test_marker_limits_and_graph_reset(self):
         self.start();self.clock.advance(5)
         self.assertEqual(self.h.host('marker',text='Specific invitation')[0],200)

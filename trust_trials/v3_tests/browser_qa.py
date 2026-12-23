@@ -28,7 +28,7 @@ try:
         expect(host.locator('#character option')).to_have_count(6)
         host.locator('#character').select_option('5')
         host.locator('#prepareForm button').click()
-        expect(host.locator('#title')).to_have_text('Junior Resident')
+        expect(host.locator('#title')).to_have_text('RRT RN')
         host.locator('[data-op=start]').click()
         expect(host.locator('#phase')).to_have_text('live')
         phone=browser.new_context(viewport={'width':390,'height':844},is_mobile=True,has_touch=True)
@@ -64,7 +64,7 @@ try:
         host.locator('[data-op=complete]').click()
         host.locator('#character').select_option('0')
         host.locator('#prepareForm button').click()
-        expect(a.locator('#title')).to_have_text('RRT RN',timeout=10000)
+        expect(a.locator('#title')).to_have_text('Nephrologist',timeout=10000)
         expect(a.locator('#dialNumber')).to_have_text('Not rated')
         expect(a.locator('#graphPanel')).to_be_hidden()
         assert not errors,errors

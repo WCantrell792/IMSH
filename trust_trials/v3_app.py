@@ -107,7 +107,7 @@ class LiveTrialsApp(core.TrialsApp):
                 raise core.APIError('Live ratings are paused or closed.',409)
             self.rate('dial:'+uid,1,8)
             if elapsed(r['feedback'],self.now())>21600:raise core.APIError('End this six-hour round before collecting more feedback.',409)
-            value=None if d['op']=='withdraw' else d.get('score')
+            value=None if d['op']=='withdraw' else core.integer(d,'score',0,100)
             try:changed=set_rating(r['feedback'],r['votes'],uid,value,d.get('sequence'),self.now())
             except ValueError as e:raise core.APIError(str(e),409 if 'newer rating' in str(e) else 400) from e
             if changed:
@@ -197,7 +197,7 @@ class LiveTrialsApp(core.TrialsApp):
                     r['feedback']['show_average']=self.config['show_live_average']
                 self.changed();return result
             elif op=='import_transcript':
-                if r['phase'] not in ('scoring','debrief') or len(r['chat'])>1 or r['feedback']['transcript_source']!='Built-in chat' or r['id'] in self.ai_jobs:raise core.APIError('Import after external play into a round without captured exchanges.',409)
+                if r['phase'] not in ('scoring','debrief') or len(r['chat'])>1 or r['feedback']['transcript_source']!='built-in' or r['id'] in self.ai_jobs:raise core.APIError('Import after external play into a round without captured exchanges.',409)
                 entries=d.get('entries')
                 if not isinstance(entries,list) or not 1<=len(entries)<=100:raise core.APIError('Provide 1-100 reviewed transcript entries.')
                 checked=[];turn=0
