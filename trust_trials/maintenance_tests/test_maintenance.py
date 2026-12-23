@@ -9,7 +9,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 from wsgiref.util import setup_testing_defaults
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-from server import TrialsApp
+from v2_core import TrialsApp
 
 class Clock:
     def __init__(self):self.t=1800000000.0

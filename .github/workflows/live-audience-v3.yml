@@ -1,0 +1,45 @@
+name: Live audience v3 QA
+on:
+  push:
+    branches: [release/live-audience-v3]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: trust_trials
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: pip install -r requirements.txt
+      - name: Python syntax and WSGI integration
+        run: |
+          python -m compileall -q .
+          python -m unittest discover -s v3_tests -p 'test_*.py' -v
+          python -m unittest discover -s maintenance_tests -p 'test_*.py' -v
+      - name: JavaScript syntax and helper regressions
+        run: |
+          node --check v3.js
+          node --check feedback_ui.js
+          node v3_tests/ui.test.js
+      - name: Install browser QA
+        run: |
+          pip install playwright
+          python -m playwright install --with-deps chromium
+      - name: Desktop and mobile browser integration
+        run: python v3_tests/browser_qa.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v3-qa-screenshots
+          path: trust_trials/qa_artifacts/
