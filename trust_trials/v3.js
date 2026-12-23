@@ -136,7 +136,7 @@ async function poll(){
 function loadSettings(s){
  if(!s.host)return;const c=s.host.config;
  for(const [id,k] of [['duration','duration'],['maxPrompts','max_prompts'],['rubric','rubric'],['questionSelect','question_id']])$(id).value=c[k];
- for(const [id,k] of [['rehearsal','rehearsal'],['pauseLifelines','pause_lifelines'],['suggestions','suggestions'],['showAverage','show_live_average'],['rubricApproved','rubric_approved'],['toolkitApproved','toolkit_approved']])$(id).checked=c[k];
+ for(const [id,k] of [['rehearsal','rehearsal'],['pauseLifelines','pause_lifelines'],['reactions','reactions'],['suggestions','suggestions'],['showAverage','show_live_average'],['rubricApproved','rubric_approved'],['toolkitApproved','toolkit_approved']])$(id).checked=c[k];
  $('toolkit').value=JSON.stringify(c.toolkit,null,2);$('notes').value=s.host.notes||'';
 }
 function loadCase(){if(state?.host){$('caseJSON').value=JSON.stringify(state.host.config.cases[Number($('editCharacter').value)||0],null,2);}}
@@ -173,7 +173,7 @@ form('chatForm',async()=>{
 });
 form('settingsForm',async()=>{
  const c={...state.host.config,duration:Number($('duration').value),max_prompts:Number($('maxPrompts').value),question_id:$('questionSelect').value,rubric:$('rubric').value,toolkit:JSON.parse($('toolkit').value)};
- for(const [id,k] of [['rehearsal','rehearsal'],['pauseLifelines','pause_lifelines'],['suggestions','suggestions'],['showAverage','show_live_average'],['rubricApproved','rubric_approved'],['toolkitApproved','toolkit_approved']])c[k]=$(id).checked;
+ for(const [id,k] of [['rehearsal','rehearsal'],['pauseLifelines','pause_lifelines'],['reactions','reactions'],['suggestions','suggestions'],['showAverage','show_live_average'],['rubricApproved','rubric_approved'],['toolkitApproved','toolkit_approved']])c[k]=$(id).checked;
  await action('config',c);say('Workshop settings saved.');
 });
 form('caseForm',async()=>{const c=JSON.parse($('caseJSON').value);await action('case_save',{...c,case_id:Number($('editCharacter').value)});loadCase();say('Character saved. Approval reflects faculty review, not automatic video verification.');});
@@ -404,4 +404,48 @@ poll();setInterval(poll,1500);setInterval(flush,300);
  enlarge.addEventListener('click',()=>expanded(!desk.classList.contains('tt-expanded')));
  document.addEventListener('keydown',ev=>{if(ev.key==='Escape'){expanded(false);}});
  window.addEventListener('pagehide',()=>cleanup('Sharing stopped.'));
+})();
+
+/* Restore the original phone reactions without changing rating data. */
+(function installAudienceReactions(){
+ const kinds={applause:['👏','Applause'],heart:['💜','Heart'],idea:['💡','Idea'],tomato:['🍅','Tomato']};
+ const panel=ttNode('section','tt-reactions','<h3>Send a reaction</h3><div id="tt-reaction-buttons"></div><p id="tt-reaction-status" role="status" aria-live="polite"></p>');
+ for(const [kind,[symbol,label]] of Object.entries(kinds)){
+  const b=ttNode('button',null,symbol);b.type='button';b.dataset.reaction=kind;b.setAttribute('aria-label',label);b.title=label;$('tt-reaction-buttons')?.append(b);
+  // The panel is not attached yet.
+  panel.querySelector('#tt-reaction-buttons').append(b);
+ }
+ $('tt-audience-tabs').after(panel);panel.hidden=view!=='audience';
+ const layer=ttNode('div','tt-reaction-layer');layer.setAttribute('aria-hidden','true');document.body.append(layer);
+ let seen=new Set(),rid=null,inFlight=false;
+ const original=render;
+ function update(s){
+  if(rid!==s.round.id){rid=s.round.id;seen.clear();layer.replaceChildren();}
+  const enabled=online&&s.reactions_enabled&&!['ready','complete'].includes(s.round.phase);
+  for(const b of panel.querySelectorAll('button'))b.disabled=!enabled||inFlight;
+  $('tt-reaction-status').textContent=!online?'Reconnect to send reactions.':!s.reactions_enabled?'Reactions disabled by faculty.':enabled?'Tap a reaction. Keep it supportive; limited to two every three seconds.':'Reactions open when the round starts.';
+  if(s.host){
+   $('reactionToggle').textContent=s.reactions_enabled?'Disable audience reactions':'Enable audience reactions';
+   if(document.activeElement!==$('reactions'))$('reactions').checked=s.reactions_enabled;
+  }
+  if(!s.reactions_enabled||['ready','complete'].includes(s.round.phase)){layer.replaceChildren();return;}
+  const items=s.reactions||[];
+  const current=new Set(items.map(x=>x.id));
+  for(const reaction of items){
+   if(seen.has(reaction.id)||!kinds[reaction.kind])continue;
+   const span=ttNode('span',null,kinds[reaction.kind][0]);span.className='tt-floating-reaction';
+   span.style.left=(10+Math.random()*80)+'%';layer.append(span);setTimeout(()=>span.remove(),4200);
+  }
+  seen=current;
+ }
+ render=function(s){original(s);update(s);};
+ panel.addEventListener('click',async ev=>{
+  const b=ev.target.closest('[data-reaction]');if(!b||b.disabled||inFlight||!state)return;
+  inFlight=true;update(state);
+  try{await api('/api/audience',{op:'reaction',kind:b.dataset.reaction,round_id:state.round.id});await poll();}
+  catch(e){$('tt-reaction-status').textContent=e.message;}
+  finally{inFlight=false;for(const x of panel.querySelectorAll('button'))x.disabled=!online||!state?.reactions_enabled||['ready','complete'].includes(state?.round.phase);}
+ });
+ bind('reactionToggle',()=>action('switches',{reactions:!state.reactions_enabled,suggestions:state.suggestions_enabled}));
+ if(state)update(state);
 })();

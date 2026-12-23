@@ -81,3 +81,13 @@ mark{background:none;color:#ffff41}#projectQuestion{font-size:clamp(14px,1.25vw,
  body[data-view=screen] #main{height:100%;min-height:0;width:100%}
  body[data-view=screen]>footer{padding:4px 12px}
 }
+
+/* Phone reactions and noninteractive projected overlay. */
+#tt-reactions{margin:12px auto;padding:14px;max-width:560px}
+#tt-reaction-buttons{display:flex;justify-content:space-around;gap:8px}
+#tt-reaction-buttons button{font-size:30px;min-width:54px;min-height:54px;touch-action:manipulation}
+#tt-reaction-status{font-size:13px}
+#tt-reaction-layer{position:fixed;inset:0;pointer-events:none;z-index:2000;overflow:hidden}
+.tt-floating-reaction{position:absolute;bottom:0;font-size:42px;animation:tt-reaction-rise 4.2s ease-out forwards}
+@keyframes tt-reaction-rise{from{transform:translateY(0);opacity:1}to{transform:translateY(-75vh);opacity:0}}
+@media(prefers-reduced-motion:reduce){.tt-floating-reaction{animation:none;bottom:18%;}}

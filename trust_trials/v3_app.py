@@ -15,6 +15,8 @@ class LiveTrialsApp(core.TrialsApp):
         self.submitted={}
         self.last_flush=0
         super().__init__(*args,**kwargs)
+        if not self.config.get('emoji_reactions_restored'):
+            self.config.update(reactions=True,emoji_reactions_restored=True)
         f=self.round['feedback']
         if self.round['phase'] not in ('ready','live') and f['ended_at'] is None:
             f['ended_at']=self.now()
@@ -89,7 +91,7 @@ class LiveTrialsApp(core.TrialsApp):
                 out['round'].pop(k,None)
             for comment in out['round']['comments']:
                 comment.pop('upvotes',None);comment.pop('mine',None)
-            out.update(reactions=[],reactions_enabled=False)
+            # Inherit the existing short-lived, rate-limited reaction stream.
             out.pop('winner',None)
             if view=='host':
                 out['host']['links']={'team':out['host']['links']['team']}
@@ -99,7 +101,7 @@ class LiveTrialsApp(core.TrialsApp):
             return out
 
     def audience_action(self,d,uid):
-        if d.get('op')=='comment':return super().audience_action(d,uid)
+        if d.get('op') in ('comment','reaction'):return super().audience_action(d,uid)
         if d.get('op') not in ('vote','withdraw'):raise core.APIError('Use the dial or submit a moderated comment.')
         with self.lock:
             self.tick();self.check_round(d);r=self.round
@@ -138,14 +140,14 @@ class LiveTrialsApp(core.TrialsApp):
         c['max_prompts']=core.integer(cfg,'max_prompts',1,12)
         if cfg.get('question_id') not in QUESTIONS:raise core.APIError('Invalid imported question.')
         c['question_id']=cfg['question_id'];c['rubric']=core.clean_text(cfg,'rubric',16000)
-        for k in ('rehearsal','pause_lifelines','suggestions','rubric_approved','toolkit_approved','show_live_average'):
+        for k in ('rehearsal','pause_lifelines','reactions','suggestions','rubric_approved','toolkit_approved','show_live_average'):
             c[k]=cfg.get(k) is True
         tk=cfg.get('toolkit')
         if not isinstance(tk,list) or len(tk)>20 or any(not isinstance(x,dict) for x in tk):
             raise core.APIError('Invalid imported toolkit.')
         c['toolkit']=[dict(id=str(i),title=core.clean_text(x,'title',100,True),text=core.clean_text(x,'text',1000,True),example=core.clean_text(x,'example',600)) for i,x in enumerate(tk)]
         c['rubric_approved']=bool(c['rubric']) and c['rubric_approved']
-        c.update(reactions=False,winner='')
+        c.update(emoji_reactions_restored=True,winner='')
         self.config=c
         if self.round['phase']=='ready':self.round=self.new_round(self.round['case_id'],self.round['team'])
 
@@ -160,7 +162,7 @@ class LiveTrialsApp(core.TrialsApp):
                 i=core.integer(d,'case_id',0,5);team=core.clean_text(d,'team',60,True)
                 if r['chat'] or r['votes'] or r['comments'] or r['feedback']['started_at'] is not None:
                     self.history=([x for x in self.history if x['id']!=r['id']]+[self.export_round(r)])[-100:]
-                self.round=self.new_round(i,team);self.submitted.clear()
+                self.round=self.new_round(i,team);self.submitted.clear();self.reactions=[]
             elif op=='reveal_graph':
                 if r['phase'] not in ('scoring','debrief','complete'):raise core.APIError('End the debrief before revealing its timeline.',409)
                 r['feedback']['graph_revealed']=True;r['voting']=False
@@ -190,7 +192,8 @@ class LiveTrialsApp(core.TrialsApp):
                 if q not in QUESTIONS:raise core.APIError('Choose a supported question.')
                 tk=d.get('toolkit')
                 if not isinstance(tk,list) or any(not isinstance(x,dict) for x in tk):raise core.APIError('Toolkit must be an array of objects.')
-                result=super().host_action({**d,'reactions':False},cookies)
+                result=super().host_action(d,cookies)
+                if not self.config['reactions']:self.reactions=[]
                 self.config.update(question_id=q,show_live_average=d.get('show_live_average') is True)
                 if r['phase']=='ready':
                     r['feedback']['question']=copy.deepcopy(QUESTIONS[q])
@@ -211,7 +214,8 @@ class LiveTrialsApp(core.TrialsApp):
                 r['feedback']['transcript_source']='Host-reviewed external import; turn times unknown'
             elif op=='rotate_links' and d.get('role')!='team':raise core.APIError('Only the private group link is active.')
             elif op=='switches':
-                self.config.update(reactions=False,suggestions=d.get('suggestions') is True)
+                self.config.update(reactions=d.get('reactions') is True,suggestions=d.get('suggestions') is True)
+                if not self.config['reactions']:self.reactions=[]
             else:
                 result=super().host_action(d,cookies)
                 if op=='start':
