@@ -351,3 +351,55 @@ document.addEventListener('keydown',ev=>{
 ttSelectTabs();
 
 poll();setInterval(poll,1500);setInterval(flush,300);
+
+
+/* Local, consent-based browser-tab mirror. No upload or transcript capture. */
+(function ttInstallMirror(){
+ if(view==='audience')return;
+ const panel=$('transcriptPanel'),desk=$('tt-desk');
+ const bar=ttNode('div','tt-share-controls',
+  '<button type="button" id="tt-share-start">Share a Bot Tab</button><button type="button" id="tt-share-stop" disabled>Stop Sharing</button><button type="button" id="tt-share-enlarge" aria-pressed="false">Enlarge</button>');
+ const status=ttNode('p','tt-share-status','Choose the character browser tab to mirror here. Sharing stays local; external chat is not captured.');
+ status.setAttribute('role','status');status.setAttribute('aria-live','polite');
+ const video=ttNode('video','tt-bot-mirror');video.autoplay=true;video.muted=true;video.playsInline=true;video.hidden=true;
+ video.setAttribute('aria-label','Shared character browser tab');
+ $('tt-bot-heading').after(bar,status,video);
+ const faculty=ttNode('a','tt-faculty-link','Faculty controls');
+ faculty.href='/host';faculty.target='_blank';faculty.rel='noopener';$('tt-lifeline-bar').append(faculty);
+ const style=ttNode('style');
+ style.textContent='#tt-share-controls{display:flex;flex-wrap:wrap;gap:6px;flex:0 0 auto;margin:6px 0}#tt-share-controls button{font-size:14px;min-height:36px;padding:4px 10px}#tt-share-status{font-size:12px;color:#bed3df;margin:0 0 6px;flex:0 0 auto}#tt-bot-mirror{width:100%;height:0;min-height:100px;flex:1 1 0;aspect-ratio:auto;object-fit:contain;background:#000;border-radius:10px}#transcriptPanel.tt-mirroring #transcript,#transcriptPanel.tt-mirroring #chatForm,#transcriptPanel.tt-mirroring #chatStatus,#transcriptPanel.tt-mirroring #teamLifelines{display:none!important}#tt-faculty-link{margin-left:auto;align-self:center;padding:4px 8px;font-size:14px}#tt-desk.tt-expanded{position:fixed;inset:16px;z-index:1000;background:var(--panel);min-height:0;max-height:none;box-shadow:0 0 0 30px #00101fee}#tt-desk.tt-expanded #transcriptPanel{min-height:0;overflow:auto}#tt-desk.tt-expanded #transcript{flex:1;max-height:none}@media(max-width:800px){#tt-bot-mirror{height:300px;flex:0 0 auto}}';
+ document.head.append(style);
+ let stream=null,pending=false,generation=0;
+ const start=$('tt-share-start'),stop=$('tt-share-stop'),enlarge=$('tt-share-enlarge');
+ function expanded(value){desk.classList.toggle('tt-expanded',value);enlarge.setAttribute('aria-pressed',String(value));enlarge.textContent=value?'Restore':'Enlarge';}
+ function cleanup(message){
+  generation++;pending=false;
+  const old=stream;stream=null;
+  if(old)old.getTracks().forEach(t=>t.stop());
+  video.srcObject=null;video.hidden=true;panel.classList.remove('tt-mirroring');
+  start.disabled=false;stop.disabled=true;status.textContent=message;
+ }
+ start.addEventListener('click',async()=>{
+  if(pending||stream)return;
+  if(!navigator.mediaDevices?.getDisplayMedia){status.textContent='Tab sharing requires a supported desktop browser over HTTPS. Use Chrome or Edge.';return;}
+  pending=true;const token=++generation;start.disabled=true;stop.disabled=false;
+  status.textContent='Select the character tab in the browser sharing dialog. Share only content intended for the audience.';
+  try{
+   const selected=await navigator.mediaDevices.getDisplayMedia({video:true,audio:false,preferCurrentTab:false,selfBrowserSurface:'exclude'});
+   if(token!==generation){selected.getTracks().forEach(t=>t.stop());return;}
+   const track=selected.getVideoTracks()[0];
+   if(!track||track.readyState==='ended'){selected.getTracks().forEach(t=>t.stop());throw new Error('No active video track');}
+   stream=selected;pending=false;video.srcObject=selected;video.hidden=false;panel.classList.add('tt-mirroring');
+   track.addEventListener('ended',()=>{if(stream===selected)cleanup('Sharing ended. The built-in conversation is visible again.');},{once:true});
+   status.textContent='Mirroring the selected tab locally. External chat is not automatically recorded or transcribed.';
+   try{await video.play();}catch(_){status.textContent='Tab selected, but playback could not start. Stop sharing and try again.';}
+  }catch(error){
+   if(token!==generation)return;
+   cleanup(error.name==='NotAllowedError'||error.name==='AbortError'?'Sharing canceled or permission declined. Choose Share a Bot Tab to try again.':'Could not share the tab. Check browser and operating-system screen-recording permissions, then try again.');
+  }
+ });
+ stop.addEventListener('click',()=>cleanup('Sharing stopped. The built-in conversation is visible again.'));
+ enlarge.addEventListener('click',()=>expanded(!desk.classList.contains('tt-expanded')));
+ document.addEventListener('keydown',ev=>{if(ev.key==='Escape'){expanded(false);}});
+ window.addEventListener('pagehide',()=>cleanup('Sharing stopped.'));
+})();
