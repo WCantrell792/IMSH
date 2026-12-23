@@ -19,13 +19,15 @@ function form(id,fn){$(id).addEventListener('submit',ev=>{ev.preventDefault();Pr
 function fill(id,value){if(document.activeElement!==$(id))$(id).value=value??'';}
 function hidden(id,hide){$(id).hidden=hide;}
 function drawDial(){
- const v=box.value;$('needle').setAttribute('transform','rotate('+(v===null?0:v*1.8)+' 170 170)');
- $('needle').style.visibility=v===null?'hidden':'visible';$('dialNumber').textContent=v===null?'Not rated':v;$('dial').classList.toggle('unrated',v===null);
+ const v=box.value;
+ // A visible midpoint handle is an invitation to interact, not a submitted rating.
+ $('needle').setAttribute('transform','rotate('+((v??50)*1.8)+' 170 170)');
+ $('needle').style.visibility='visible';$('dialNumber').textContent=v===null?'Not rated':v;$('dial').classList.toggle('unrated',v===null);
  if(v===null)$('dial').removeAttribute('aria-valuenow');else $('dial').setAttribute('aria-valuenow',v);
  $('dial').setAttribute('aria-valuetext',v===null?'Not rated':v+' out of 100');
  $('dial').setAttribute('aria-disabled',String(!online||!box.open));
  $('withdraw').disabled=!online||!box.open||(box.value===null&&!box.dirty);
- $('ratingStatus').textContent=!online?'Offline: ratings are not being sent. Reconnect before adjusting.':box.dirty?'Saving your latest position...':box.saved===null?'No active rating.':('Saved: '+box.saved+'/100. Your last value stays active.');
+ $('ratingStatus').textContent=!online?'Offline: ratings are not being sent. Reconnect before adjusting.':box.dirty?'Saving your latest position...':box.saved===null?(box.open?'Drag the white knob to rate. No rating submitted yet.':'Waiting for the debrief. Drag the white knob when ratings open.'):('Saved: '+box.saved+'/100. Your last value stays active.');
 }
 function changeDial(v){if(online&&box.update(v)){drawDial();}}
 $('dial').addEventListener('pointerdown',ev=>{if(!online||!box.open)return;active=true;$('dial').setPointerCapture(ev.pointerId);changeDial(F.dialValue(ev.clientX,ev.clientY,$('dial').getBoundingClientRect()));});
