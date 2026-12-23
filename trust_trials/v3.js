@@ -262,7 +262,7 @@ function ttBuild(){
   const b=ttNode('button','tt-audience-'+key,ttIcon(icon)+label);b.type='button';b.dataset.audienceTab=key;b.setAttribute('role','tab');audienceTabs.append(b);
  }
  $('audience').before(audienceTabs);
- const gallery=ttNode('section','tt-audience-gallery');
+ const gallery=ttNode('section','tt-gallery-panel');
  const privacy=$('commentForm').nextElementSibling;gallery.append($('commentForm'));if(privacy)gallery.append(privacy);
  $('audience').after(gallery);
  if(view==='audience')gallery.prepend($('commentsPanel'));
@@ -281,7 +281,7 @@ ttBuild();
 function ttSelectTabs(){
  const display=view!=='audience';
  $('tt-workspace').hidden=!display;$('tt-characters').hidden=!display;$('tt-tabs').hidden=!display;
- $('tt-audience-tabs').hidden=display;$('tt-audience-gallery').hidden=display||ttAudienceTab!=='gallery';
+ $('tt-audience-tabs').hidden=display;$('tt-gallery-panel').hidden=display||ttAudienceTab!=='gallery';
  $('audience').hidden=display||ttAudienceTab!=='meter';
  if(display){
   $('transcriptPanel').hidden=ttTab!=='bot';$('tt-join').hidden=ttTab!=='qr';
@@ -300,13 +300,16 @@ render=function(s){
  $('tt-team').querySelector('small').textContent='TEAM / ROUND '+r.number;
  $('group').textContent=r.team;
  $('timer').textContent=F.fmt(r.remaining);
- $('phase').textContent=r.phase==='scoring'?'Debrief ended':r.phase;
+ $('phase').textContent=r.paused?'paused':r.phase==='scoring'?'Debrief ended':r.phase;
  $('prompts').textContent=(r.max_prompts-r.used)+' prompts left · '+(r.phase==='ready'?'Prepare':r.prompt_control);
  $('tt-lights').innerHTML=Array.from({length:r.max_prompts},(_,i)=>'<i class="'+(i<r.max_prompts-r.used?'on':'')+'"></i>').join('');
  $('average').textContent=f.average===null?(f.count?'Hidden':'—'):f.average.toFixed(1);
  $('tt-ring').classList.toggle('empty',f.average===null);
  $('tt-contributors').textContent=f.count;
  $('tt-live').textContent=r.rating_open?'LIVE':'PAUSED';
+ for(const id of ['question','projectQuestion']){
+  $(id).innerHTML=E(f.question.text).replace(/(this character will respond constructively|how confident)/g,'<mark>$1</mark>');
+ }
  $('tt-bot-heading').textContent='SIMON — LIVE BOT WINDOW · '+r.case.character;
  $('tt-tab-graph').disabled=!f.graph_revealed;
  $('tt-tab-graph').title=f.graph_revealed?'Review audience perception over time':'Available after faculty reveals the timeline';
