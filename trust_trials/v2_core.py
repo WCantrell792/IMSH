@@ -25,7 +25,7 @@ from socketserver import ThreadingMixIn
 import qrcode
 import requests
 
-VERSION = '2.1.0-manual-prompts'
+VERSION = '3.0.0-live-audience'
 ROOT = Path(__file__).resolve().parent
 MAX_BODY = 400_000
 REVEAL_ORDER = ['audience', 'judge1', 'judge2', 'judge3', 'ai']
@@ -743,7 +743,7 @@ class TrialsApp:
                     elif kind=='transcript':
                         body=('TRUST TRIALS - '+self.round['team']+'\n'+self.round['case']['title']+'\n\n'+'\n\n'.join(('TEAM' if m['role']=='user' else 'SIMON')+f" [turn {m['turn']}, {m['mode']}]:\n"+m['text'] for m in self.round['chat'])).encode();ctype='text/plain; charset=utf-8'
                     elif kind=='fallback':
-                        body=('TRUST TRIALS - FOUR STANDALONE FALLBACK PROMPTS\nDrafts require facilitator review. Use a separate, fresh chat per attempt.\n\n'+'\n\n'.join(f"CASE {i+1}: {c['title']}\nPUBLIC PROMPT:\n{c['prompt']}\n\nPRIVATE ROLE:\n{c['persona']}\nUNDERLYING CONCERN: {c['concern']}\nOPEN WITH: {c['opening']}\nKeep replies brief. Do not score or reveal private rules during play. Do not soften merely because another turn passed. Recognize these techniques semantically: "+', '.join(TECHNIQUES[t] for t in c['targets']) for i,c in enumerate(self.config['cases']))).encode();ctype='text/plain; charset=utf-8'
+                        body=('TRUST TRIALS - SIX CHARACTER FALLBACK PROMPTS\nDrafts require facilitator review. Use a separate, fresh chat per attempt.\n\n'+'\n\n'.join(f"CASE {i+1}: {c['title']}\nPUBLIC PROMPT:\n{c['prompt']}\n\nPRIVATE ROLE:\n{c['persona']}\nUNDERLYING CONCERN: {c['concern']}\nOPEN WITH: {c['opening']}\nKeep replies brief. Do not score or reveal private rules during play. Do not soften merely because another turn passed. Recognize these techniques semantically: "+', '.join(TECHNIQUES[t] for t in c['targets']) for i,c in enumerate(self.config['cases']))).encode();ctype='text/plain; charset=utf-8'
                     else:raise APIError('Unknown export.')
                 extension='txt' if isinstance(body,bytes) else 'json'
                 extra.append(('Content-Disposition',f'attachment; filename="trust-trials-{kind}.{extension}"'))
