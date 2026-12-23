@@ -6,6 +6,7 @@ on:
     branches: [main]
 permissions:
   contents: read
+  pull-requests: write
 jobs:
   qa:
     runs-on: ubuntu-latest
@@ -24,9 +25,11 @@ jobs:
       - run: pip install -r requirements.txt
       - name: Python syntax and WSGI integration
         run: |
-          python -m compileall -q .
-          python -m unittest discover -s v3_tests -p 'test_*.py' -v
-          python -m unittest discover -s maintenance_tests -p 'test_*.py' -v
+          set -o pipefail
+          mkdir -p qa_artifacts
+          python -m compileall -q . 2>&1 | tee qa_artifacts/compile.log
+          python -m unittest discover -s v3_tests -p 'test_*.py' -v 2>&1 | tee qa_artifacts/python.log
+          python -m unittest discover -s maintenance_tests -p 'test_*.py' -v 2>&1 | tee qa_artifacts/legacy.log
       - name: JavaScript syntax and helper regressions
         run: |
           node --check v3.js
@@ -37,9 +40,24 @@ jobs:
           pip install playwright
           python -m playwright install --with-deps chromium
       - name: Desktop and mobile browser integration
-        run: python v3_tests/browser_qa.py
+        run: |
+          set -o pipefail
+          python v3_tests/browser_qa.py 2>&1 | tee qa_artifacts/browser.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: v3-qa-screenshots
           path: trust_trials/qa_artifacts/
+      - name: Publish non-secret QA diagnostics to release PR
+        if: always()
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs=require('fs');
+            const dir='trust_trials/qa_artifacts';
+            let body='## Automated QA diagnostics\nCommit: '+context.sha+'\nRun: '+context.serverUrl+'/'+context.repo.owner+'/'+context.repo.repo+'/actions/runs/'+context.runId+'\n';
+            for(const name of ['compile.log','python.log','legacy.log','browser.log']){
+              const path=dir+'/'+name;
+              if(fs.existsSync(path))body+='\n### '+name+'\n'+String.fromCharCode(96).repeat(3)+'text\n'+fs.readFileSync(path,'utf8').slice(-12000)+'\n'+String.fromCharCode(96).repeat(3)+'\n';
+            }
+            await github.rest.issues.createComment({...context.repo,issue_number:3,body});
