@@ -33,6 +33,10 @@ jobs:
           python -m compileall -q . 2>&1 | tee qa_artifacts/compile.log
           python -m unittest discover -s v3_tests -p 'test_*.py' -v 2>&1 | tee qa_artifacts/python.log
           python -m unittest discover -s maintenance_tests -p 'test_*.py' -v 2>&1 | tee qa_artifacts/legacy.log
+      - name: Restored reaction regressions
+        run: |
+          set -o pipefail
+          python -m unittest test_reactions -v 2>&1 | tee qa_artifacts/reactions.log
       - name: JavaScript syntax and helper regressions
         run: |
           node --check v3.js
@@ -60,7 +64,7 @@ jobs:
             const fs=require('fs');
             const dir='trust_trials/qa_artifacts';
             let body='## Automated QA diagnostics\nCommit: '+context.sha+'\nRun: '+context.serverUrl+'/'+context.repo.owner+'/'+context.repo.repo+'/actions/runs/'+context.runId+'\n';
-            for(const name of ['compile.log','python.log','legacy.log','javascript.log','browser.log']){
+            for(const name of ['compile.log','python.log','legacy.log','reactions.log','javascript.log','browser.log']){
               const path=dir+'/'+name;
               if(fs.existsSync(path))body+='\n### '+name+'\n'+String.fromCharCode(96).repeat(3)+'text\n'+fs.readFileSync(path,'utf8').slice(-12000)+'\n'+String.fromCharCode(96).repeat(3)+'\n';
             }

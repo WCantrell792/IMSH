@@ -94,11 +94,14 @@ class LiveTests(unittest.TestCase):
     def test_exports_and_private_views_require_auth(self):
         for p in ('/api/export?kind=event','/api/state?view=host','/api/state?view=team'):
             self.assertEqual(self.a.get(p)[0],403)
-    def test_judges_and_reactions_retired(self):
+    def test_judges_retired_and_reactions_do_not_rate(self):
         self.assertEqual(self.a.get('/judge/1')[0],410)
         self.assertEqual(self.a.post('/api/judge/1',{})[0],410)
         self.start()
-        self.assertEqual(self.a.post('/api/audience',{'op':'reaction','round_id':self.app.round['id'],'kind':'heart'})[0],400)
+        before=copy.deepcopy(self.app.round['feedback'])
+        self.assertEqual(self.a.post('/api/audience',{'op':'reaction','round_id':self.app.round['id'],'kind':'heart'})[0],200)
+        self.assertEqual(self.app.round['votes'],{})
+        self.assertEqual(self.app.round['feedback'],before)
         public=self.a.get('/api/state?view=screen')[1]
         self.assertNotIn('judges',public['round']);self.assertNotIn('ai',public['round']);self.assertNotIn('winner',public)
     def test_comments_pending_until_moderated(self):
@@ -136,9 +139,11 @@ class LiveTests(unittest.TestCase):
         self.assertEqual(self.h.host('import_config',config=cfg)[0],400)
         self.assertEqual(self.app.config,before)
     def test_settings_question_frozen_during_live(self):
-        self.start();cfg=copy.deepcopy(self.app.config);cfg['question_id']='character'
+        self.start();before=copy.deepcopy(self.app.round['feedback']['question'])
+        self.assertEqual(before['id'],'character-confidence-v1')
+        cfg=copy.deepcopy(self.app.config);cfg['question_id']='conversation'
         self.assertEqual(self.h.host('config',**cfg)[0],400)
-        self.assertEqual(self.app.round['feedback']['question']['id'],'conversation-v1')
+        self.assertEqual(self.app.round['feedback']['question'],before)
     def test_marker_limits_and_graph_reset(self):
         self.start();self.clock.advance(5)
         self.assertEqual(self.h.host('marker',text='Specific invitation')[0],200)
