@@ -56,10 +56,31 @@ try:
         screen.locator('#tt-tab-bot').click()
         expect(screen.locator('#transcriptPanel')).to_be_visible()
         screen.screenshot(path=str(out/'approved-layout-projector.png'),full_page=True)
-        for width,height in [(1366,768),(1920,1080)]:
-            screen.set_viewport_size({'width':width,'height':height})
+        def assert_projector_fits(width,height):
             assert screen.evaluate('document.documentElement.scrollWidth <= innerWidth'), 'Projector horizontal overflow'
-            assert screen.locator('#tt-footer').bounding_box()['y'] + screen.locator('#tt-footer').bounding_box()['height'] <= height, 'Dashboard requires vertical scrolling'
+            footer=screen.locator('#tt-footer').bounding_box()
+            assert footer['y']+footer['height'] <= height, f'Dashboard requires vertical scrolling at {width}x{height}'
+            assert screen.evaluate('document.documentElement.scrollHeight <= innerHeight'), 'Projector page overflow'
+        for width,height in [(1280,720),(1366,768),(1920,1080)]:
+            screen.set_viewport_size({'width':width,'height':height})
+            for tab in ['bot','qr']:
+                screen.locator('#tt-tab-'+tab).click()
+                assert_projector_fits(width,height)
+            screen.locator('#tt-tab-bot').click()
+            # Stress only the DOM fixture; never submit synthetic workshop data.
+            screen.evaluate("""() => {
+                const pane=document.getElementById('transcript');
+                for(let i=0;i<60;i++){
+                    const row=document.createElement('p');
+                    row.dataset.layoutFixture='true';
+                    row.textContent='Long conversation layout regression fixture '.repeat(8);
+                    pane.append(row);
+                }
+            }""")
+            assert_projector_fits(width,height)
+            assert screen.locator('#transcript').evaluate('(el) => el.scrollHeight > el.clientHeight'), 'Long transcript must scroll inside Bot Window'
+            screen.screenshot(path=str(out/f'projector-long-chat-{width}x{height}.png'))
+            screen.evaluate("document.querySelectorAll('[data-layout-fixture]').forEach(el => el.remove())")
         screen.set_viewport_size({'width':1920,'height':1080})
         a.locator('#tt-audience-gallery').click()
         a.locator('#comment').fill('Specific perspective invitation.')

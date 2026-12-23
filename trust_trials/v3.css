@@ -21,3 +21,56 @@ mark{background:none;color:#ffff41}#projectQuestion{font-size:clamp(14px,1.25vw,
 /* Keep the projected dashboard within standard laptop height and bound long chats. */
 #transcript{flex:0 1 auto;max-height:clamp(245px,32vh,450px)}
 @media(min-width:801px) and (max-width:1599px){body[data-view=screen] #tt-desk{min-height:420px}body[data-view=screen] #tt-footer{margin-top:14px}}
+
+/* Size the desktop projector from the viewport, not from summed card minimums.
+   Do not hide page overflow: each content pane owns its scrolling instead. */
+@media (min-width:801px){
+ body[data-view=screen]{--screen-pad:clamp(10px,1.2vw,24px);padding:var(--screen-pad)}
+ body[data-view=screen] #main{height:calc(100vh - 2 * var(--screen-pad));height:calc(100dvh - 2 * var(--screen-pad))}
+ body[data-view=screen] #workshop{
+  height:100%;min-height:0;display:grid;
+  grid-template-rows:auto auto minmax(0,1fr) auto;gap:14px;
+ }
+ body[data-view=screen] section.tt-top,
+ body[data-view=screen] #tt-characters,
+ body[data-view=screen] #tt-footer{margin:0}
+ body[data-view=screen] #tt-workspace{min-height:0}
+ body[data-view=screen] #tt-desk,
+ body[data-view=screen] #tt-side{min-height:0}
+ body[data-view=screen] #tt-side{display:grid;grid-template-rows:auto minmax(0,1fr)}
+ body[data-view=screen] #transcriptPanel{min-height:0}
+ body[data-view=screen] #transcript{
+  flex:1 1 0;min-height:0;height:auto;max-height:none;overflow:auto;
+ }
+ body[data-view=screen] #tt-tabs,
+ body[data-view=screen] #tt-bot-heading,
+ body[data-view=screen] #chatStatus{flex-shrink:0}
+ body[data-view=screen] #tt-ring{width:100%;max-width:min(220px,21vh);justify-self:center}
+ body[data-view=screen] #commentsPanel{
+  min-height:0;display:flex;flex-direction:column;
+ }
+ body[data-view=screen] #commentsPanel h2{white-space:normal;flex-wrap:wrap;flex-shrink:0}
+ body[data-view=screen] #comments{flex:1 1 0;min-height:0;max-height:none;overflow:auto}
+ body[data-view=screen] #graphPanel,
+ body[data-view=screen] #tt-join{min-height:0;overflow:auto;flex:1}
+ body[data-view=screen] #graph svg{display:block}
+ body[data-view=screen] #learning{max-height:25vh;overflow:auto;margin:0}
+ /* Host retains a scrollable controls page, but its conversation is bounded. */
+ body[data-view=host] #transcriptPanel,
+ body[data-view=team] #transcriptPanel{min-height:0}
+ body[data-view=host] #tt-desk,
+ body[data-view=team] #tt-desk{height:clamp(420px,58vh,680px)}
+ body[data-view=host] #transcript,
+ body[data-view=team] #transcript{flex:1 1 0;min-height:0;height:auto;max-height:none;overflow:auto}
+}
+@media (min-width:801px) and (max-height:800px){
+ body[data-view=screen] #workshop{padding:12px;gap:10px}
+ body[data-view=screen] section.tt-top{gap:10px}
+ body[data-view=screen] #tt-team,
+ body[data-view=screen] #tt-clock{min-height:64px;padding:6px 12px}
+ body[data-view=screen] #tt-characters button{min-height:46px;padding:6px}
+ body[data-view=screen] #tt-tabs button{min-height:44px;padding:6px}
+ body[data-view=screen] #tt-desk{padding:10px}
+ body[data-view=screen] #projector{padding:12px}
+ body[data-view=screen] #tt-bottom{margin-top:6px}
+}
