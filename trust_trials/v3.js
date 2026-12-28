@@ -90,7 +90,7 @@ function render(s){
  $('sendChat').disabled=!online||r.phase!=='live'||r.paused||r.busy||r.manual_pending||r.used>=r.max_prompts||!!r.lifeline;
  $('chatStatus').textContent=r.error||(r.busy?'Character response in progress...':r.manual_pending?'Faculty response pending.':'Only built-in messages are captured automatically.');
  $('commentForm').hidden=!s.suggestions_enabled||!['live','scoring','debrief'].includes(r.phase);
- $('comments').innerHTML=r.comments.map(c=>'<p>'+E(c.text)+'</p>').join('')||'<p>No approved observations yet.</p>';
+ $('comments').innerHTML=r.comments.map(c=>'<p>'+E(c.text)+'</p>').join('')||'<p>No observations yet.</p>';
  hidden('learning',!r.boss_visible);if(r.boss_visible){$('takeaway').textContent=s.boss.takeaway;$('concern').textContent=s.boss.concern;}
  const life=['audience','friend','toolkit'].map(name=>'<button type="button" data-life="'+name+'" '+(r.lifelines[name]||r.phase!=='live'||r.busy||r.manual_pending||r.lifeline?'disabled':'')+'>'+E(({audience:'Ask the audience',friend:'Phone a friend',toolkit:'Debriefing toolkit'})[name])+(r.lifelines[name]?' - used':'')+'</button>').join('');
  $('teamLifelines').innerHTML=view==='team'?life:'';
@@ -163,7 +163,7 @@ bind('rotate',()=>{if(confirm('Replace group link and invalidate current group a
 form('manualForm',async()=>{await action('manual_reply',{text:$('manualText').value,techniques:[]});$('manualText').value='';});
 bind('cancelPending',()=>action('cancel_pending'));
 form('markerForm',async()=>{await action('marker',{text:$('markerText').value});$('markerText').value='';});
-form('commentForm',async()=>{await api('/api/audience',{op:'comment',round_id:state.round.id,text:$('comment').value});$('comment').value='';say('Observation sent for faculty review.');});
+form('commentForm',async()=>{await api('/api/audience',{op:'comment',round_id:state.round.id,text:$('comment').value});$('comment').value='';say('Comment posted to the Peanut Gallery.');});
 form('chatForm',async()=>{
  const text=$('chatText').value;
  if(!chatRequest||chatRequest.text!==text||chatRequest.round_id!==state.round.id)chatRequest={round_id:state.round.id,text,request_id:crypto.randomUUID()};
@@ -333,7 +333,7 @@ render=function(s){
  ttTab=r.projector_view||'bot';
  ttSelectTabs();
  if(view==='screen'){
-  $('comments').innerHTML=r.comments.slice(-4).map(c=>'<p title="'+E(c.text)+'">'+E(c.text)+'</p>').join('')||'<p>No approved observations yet.</p>';
+  $('comments').innerHTML=r.comments.slice(-4).map(c=>'<p title="'+E(c.text)+'">'+E(c.text)+'</p>').join('')||'<p>No observations yet.</p>';
  }
 };
 document.addEventListener('click',ev=>{
@@ -559,9 +559,9 @@ poll();setInterval(poll,1500);setInterval(flush,300);
  // Preserve every existing form and event listener by moving nodes, not cloning.
  for(const child of [...faculty.children])legacy.append(child);
  faculty.append(legacy);
- const moderation=ttNode('details','cr-moderation','<summary>'+ttIcon('chat')+' Peanut Gallery Moderation <span id="cr-pending" class="cr-badge">0 pending</span></summary>');
- moderation.append(ttNode('p','cr-review-help','Private review queue. Only approved comments reach the projector.'));
- const filter=ttNode('label',null,'Show comments<select id="cr-review-filter"><option value="pending">Pending review</option><option value="approved">Approved</option><option value="rejected">Hidden</option><option value="all">All comments</option></select>');
+ const moderation=ttNode('details','cr-moderation','<summary>'+ttIcon('chat')+' Peanut Gallery Comments <span id="cr-pending" class="cr-badge">0 comments</span></summary>');
+ moderation.append(ttNode('p','cr-review-help','Comments appear automatically. Delete any comment below to remove it from the live display.'));
+ const filter=ttNode('label',null,'Show comments<select id="cr-review-filter"><option value="approved">Live comments</option><option value="rejected">Previously hidden</option><option value="all">All comments</option></select>');
  moderation.append(filter,ttNode('p','cr-review-status'));
  $('cr-review-status')?.setAttribute('role','status'); // attached below
  moderation.append($('queue'));faculty.prepend(moderation);
@@ -629,7 +629,7 @@ poll();setInterval(poll,1500);setInterval(flush,300);
  const simulation=ttNode('details','cr-media','<summary>Media & Files - simulation video</summary>');
  simulation.append($('videoPanel'));
  faculty.append(setup,debrief,duo,audience,moderation,tools,simulation,legacy);
- moderation.open=false;
+ moderation.open=true;
  legacy.open=false;
  const sidebarNav=ttNode('nav','cr-sidebar-nav','<a href="#cr-setup">'+ttIcon('graph')+' Debriefing Control</a><a href="#cr-advanced">'+ttIcon('scope')+' Settings</a><a href="#cr-media">'+ttIcon('book')+' Media & Files</a><a href="#cr-system">'+ttIcon('people')+' System Status</a>');
  sidebar.insertBefore(sidebarNav,system);
@@ -645,20 +645,19 @@ poll();setInterval(poll,1500);setInterval(flush,300);
  let queueKey='',currentRound=null,reviewBusy=false;
  function reviewQueue(s,force=false){
   const all=s.host.queue||[],pending=all.filter(c=>c.status==='pending');
-  if(pending.length)moderation.open=true;
-  $('cr-pending').textContent=pending.length+' pending';
+  $('cr-pending').textContent=all.filter(c=>c.status==='approved').length+' live';
   const selected=$('cr-review-filter').value;
   const rows=all.filter(c=>selected==='all'||c.status===selected).slice().reverse();
   const key=JSON.stringify([s.round.id,selected,rows]);
   if(!force&&key===queueKey)return;queueKey=key;
   const scroll=$('queue').scrollTop;
   $('queue').replaceChildren();
-  if(!rows.length){$('queue').append(ttNode('p',null,selected==='pending'?'No comments awaiting review. New comments appear here automatically.':'No comments in this category.'));return;}
+  if(!rows.length){$('queue').append(ttNode('p',null,selected==='approved'?'No comments yet. New comments appear automatically.':'No comments in this category.'));return;}
   for(const c of rows){
    const item=ttNode('article'),text=ttNode('p');text.textContent=c.text;
    const status=ttNode('small');status.textContent=c.status;
    item.append(text,status);
-   for(const [value,label] of [['approved','Approve'],['rejected','Hide']]){
+   for(const [value,label] of [['deleted','Delete']]){
     const b=ttNode('button',null,label);b.type='button';b.dataset.reviewId=c.id;b.dataset.reviewStatus=value;b.dataset.reviewRound=s.round.id;
     b.disabled=c.status===value||reviewBusy;item.append(b);
    }
@@ -673,8 +672,8 @@ poll();setInterval(poll,1500);setInterval(flush,300);
   reviewBusy=true;
   for(const button of $('queue').querySelectorAll('button'))button.disabled=true;
   try{
-   await action('moderate',{id:b.dataset.reviewId,status:b.dataset.reviewStatus});
-   $('cr-review-status').textContent=b.dataset.reviewStatus==='approved'?'Approved for the projector.':'Comment hidden from the projector.';
+   await action('delete_comment',{id:b.dataset.reviewId});
+   $('cr-review-status').textContent='Comment deleted from the live Peanut Gallery.';
   }catch(e){$('cr-review-status').textContent=e.message;}
   finally{reviewBusy=false;if(state?.host)reviewQueue(state,true);}
  });

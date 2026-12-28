@@ -349,3 +349,5 @@ body.tt-control-room #cr-advanced p,body.tt-control-room #cr-advanced h3{color:#
  body.tt-control-room #cr-round-status{margin:10px 0}
  body.tt-control-room #cr-room h2{font-size:20px}
 }
+
+body.tt-control-room #queue article button[data-review-status=deleted]{color:#a32929;border-color:#dba4a4;background:#fff;}

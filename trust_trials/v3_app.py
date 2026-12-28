@@ -28,6 +28,9 @@ class LiveTrialsApp(core.TrialsApp):
             f['ended_at']=self.now()
             self.round['voting']=False
             sample(f,self.round['votes'],self.now())
+        # Release only previously pending comments; hidden comments stay hidden.
+        for comment in self.round['comments']:
+            if comment['status']=='pending':comment['status']='approved'
         self.persist()
 
     def load(self):
@@ -109,8 +112,16 @@ class LiveTrialsApp(core.TrialsApp):
             return out
 
     def audience_action(self,d,uid):
-        if d.get('op') in ('comment','reaction'):return super().audience_action(d,uid)
-        if d.get('op') not in ('vote','withdraw'):raise core.APIError('Use the dial or submit a moderated comment.')
+        if d.get('op')=='comment':
+            # Preserve validation, phase restrictions, capacity and rate limits.
+            # Hold the same RLock through publication, so no pending state leaks.
+            with self.lock:
+                result=super().audience_action(d,uid)
+                self.round['comments'][-1]['status']='approved'
+                self.changed()
+                return result
+        if d.get('op')=='reaction':return super().audience_action(d,uid)
+        if d.get('op') not in ('vote','withdraw'):raise core.APIError('Use the dial or submit a comment.')
         with self.lock:
             self.tick();self.check_round(d);r=self.round
             if r['phase']!='live' or not r['voting'] or r['paused']:
@@ -171,6 +182,13 @@ class LiveTrialsApp(core.TrialsApp):
                 if r['chat'] or r['votes'] or r['comments'] or r['feedback']['started_at'] is not None:
                     self.history=([x for x in self.history if x['id']!=r['id']]+[self.export_round(r)])[-100:]
                 self.round=self.new_round(i,team);self.submitted.clear();self.reactions=[]
+            elif op=='delete_comment':
+                comment_id=core.clean_text(d,'id',100,True)
+                # Idempotent: retries cannot delete a different comment.
+                r['comments']=[x for x in r['comments'] if x['id']!=comment_id]
+                for entry in self.history:
+                    if entry.get('id')==r['id']:
+                        entry['comments']=[{'text':x['text']} for x in r['comments'] if x['status']=='approved']
             elif op=='reveal_graph':
                 if r['phase'] not in ('scoring','debrief','complete'):raise core.APIError('End the debrief before revealing its timeline.',409)
                 r['feedback']['graph_revealed']=True;r['voting']=False;r['projector_view']='graph'
