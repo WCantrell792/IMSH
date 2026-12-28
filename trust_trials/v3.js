@@ -551,6 +551,7 @@ poll();setInterval(poll,1500);setInterval(flush,300);
  sidebar.append(links);
  const system=card('cr-system','System Status');
  system.append($('notice'),$('storage'),$('storageWarning'));sidebar.append(system);
+ system.append($('logout'));
  const legacy=ttNode('details','cr-advanced','<summary>Settings, media, notes & exports</summary>');
  // Preserve every existing form and event listener by moving nodes, not cloning.
  for(const child of [...faculty.children])legacy.append(child);
@@ -599,7 +600,7 @@ poll();setInterval(poll,1500);setInterval(flush,300);
  audience.append(toggles);
  const tools=ttNode('details','cr-tools','<summary>Round Tools - prompts, lifelines & exchange markers</summary>');
  const counter=ttNode('label',null,'Prompt counting<select id="cr-counter-mode"><option value="manual">Manual</option><option value="automatic">Automatic</option></select>');
- tools.append(counter,$('minusPrompt'),$('plusPrompt'),$('resetPrompts'),$('lifelines'),$('markerForm'),$('manualPanel'));
+ tools.append($('chatForm'),$('chatStatus'),counter,$('minusPrompt'),$('plusPrompt'),$('resetPrompts'),$('lifelines'),$('markerForm'),$('manualPanel'));
  const simulation=ttNode('details','cr-media','<summary>Media & Files - simulation video</summary>');
  simulation.append($('videoPanel'));
  faculty.append(setup,debrief,duo,audience,tools,simulation,legacy);
@@ -680,6 +681,8 @@ poll();setInterval(poll,1500);setInterval(flush,300);
   for(const [id,checked] of [['cr-comments-enabled',s.suggestions_enabled],['cr-average-enabled',r.show_average],['cr-reactions-enabled',s.reactions_enabled],['cr-manual-enabled',s.host.manual]])$(id).checked=!!checked;
   // A switch is only used for persistent state, never to bypass capture consent.
   for(const input of document.querySelectorAll('#settingsForm input[type="checkbox"]'))input.setAttribute('role','switch');
+  if(r.manual_pending)tools.open=true;
+  if(!r.show_average&&!r.feedback.graph_revealed)$('average').textContent='Hidden';
   reviewQueue(s);sizePreview();
  }
  const original=render;

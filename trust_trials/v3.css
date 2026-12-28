@@ -229,3 +229,14 @@ body.tt-control-room #login{background:white;color:#102344;border-color:#cedaea}
 @media(max-width:1150px){#cr-room{grid-template-columns:290px minmax(0,1fr)}body.tt-control-room #prepareForm{grid-template-columns:1fr 1fr}body.tt-control-room #prepareForm button{grid-column:1/-1}#cr-duo{grid-template-columns:1fr}}
 @media(max-width:800px){#cr-room{grid-template-columns:1fr}#cr-sidebar{grid-template-columns:1fr 1fr}#cr-system{grid-column:1/-1}#cr-heading{flex-wrap:wrap;gap:12px!important}#cr-switches{grid-template-columns:1fr}body.tt-control-room #cr-preview-stage .tt-top{grid-template-columns:1.35fr 1.4fr .95fr .9fr 70px}}
 @media(max-width:500px){#cr-sidebar{grid-template-columns:1fr}body.tt-control-room #prepareForm{grid-template-columns:1fr}body.tt-control-room{padding:10px}}
+
+/* Keep the miniature dashboard dark; sidebar text rules must not bleed into it. */
+body.tt-control-room #cr-preview-stage p{color:#f7fbff;margin:0}
+body.tt-control-room #cr-preview-stage h2{color:#50e6f2}
+body.tt-control-room #cr-preview-stage a{color:#50e6f2}
+body.tt-control-room #cr-preview-stage #tt-lifeline-bar button{color:#f7fbff;background:transparent;border:0}
+body.tt-control-room #cr-preview-stage #graphPanel,body.tt-control-room #cr-preview-stage #tt-join{min-height:0;overflow:auto;flex:1}
+body.tt-control-room #cr-tools #chatForm{background:#f1f6fa;margin-bottom:12px;border-color:#bacbdf}
+body.tt-control-room #cr-tools #chatText{min-height:80px;height:80px}
+body.tt-control-room #cr-tools #chatForm label{font-size:14px}
+body.tt-control-room #cr-tools #chatStatus{display:block;color:#52647a}
