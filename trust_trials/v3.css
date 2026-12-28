@@ -139,3 +139,16 @@ body[data-view=screen] #tt-bottom{margin-top:4px}
  body:not([data-view=audience]) #tt-bot-mirror{height:280px;min-height:0}
  #tt-projector-controls #tt-tabs{grid-template-columns:1fr}
 }
+
+/* Larger audience join code; scoped to the QR pane only. */
+#tt-join{padding:12px;container-type:inline-size}
+#tt-join .join{justify-content:center;min-height:100%;gap:24px}
+#tt-join .join img{
+ width:min(400px,45vh,100%);height:auto;aspect-ratio:1;
+ flex:0 0 auto;object-fit:contain;padding:12px;image-rendering:pixelated;
+}
+#tt-join .join>div{flex:1 1 220px;min-width:0;max-width:340px;overflow-wrap:anywhere}
+@container(max-width:600px){
+ #tt-join .join{flex-direction:column;text-align:center;gap:12px}
+ #tt-join .join>div{flex:0 1 auto}
+}
