@@ -95,3 +95,47 @@ mark{background:none;color:#ffff41}#projectQuestion{font-size:clamp(14px,1.25vw,
 /* Supplied stacked Mayo Clinic wordmark and three shields; logo-only change. */
 #tt-mayo{font-family:Arial,sans-serif;padding-left:9px}
 #tt-mayo img{display:block;width:60px;max-width:100%;height:auto;margin:0 auto;object-fit:contain}
+
+/* Audience-first projector layout matching the approved wide reference. */
+body:not([data-view=audience]) #tt-workspace{grid-template-columns:minmax(0,1fr) clamp(150px,17vw,270px);grid-template-rows:minmax(0,1fr) auto;gap:16px}
+body:not([data-view=audience]) #tt-desk{grid-column:1;grid-row:1}
+body:not([data-view=audience]) #tt-side{grid-column:2;grid-row:1;display:flex;justify-content:flex-start;align-items:center}
+body:not([data-view=audience]) #projector{border:0;background:transparent;box-shadow:none;padding:8px 0;margin:0;width:100%;text-align:center}
+body:not([data-view=audience]) #projector>h2{font-size:clamp(22px,2.2vw,34px);margin:8px 0 18px}
+body:not([data-view=audience]) #tt-metric{display:flex;flex-direction:column;gap:18px}
+body:not([data-view=audience]) #tt-metric-question{display:none}
+body:not([data-view=audience]) #tt-ring{width:100%;max-width:220px}
+body:not([data-view=audience]) #tt-count{border:0;gap:2px}
+body:not([data-view=audience]) #tt-contributors{font-size:clamp(30px,3vw,46px)}
+body:not([data-view=audience]) #count{position:static;font-size:10px;max-width:180px}
+body:not([data-view=audience]) #commentsPanel{grid-column:1 / -1;grid-row:2;min-height:0;margin:0;padding:8px 16px}
+body:not([data-view=audience]) #commentsPanel h2{margin:0 0 4px;font-size:18px}
+body:not([data-view=audience]) #comments{height:calc(4 * 30px);max-height:calc(4 * 30px);flex:none;overflow:auto}
+body:not([data-view=audience]) #comments p{height:30px;line-height:29px;padding:0 0 0 30px;font-size:18px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+body:not([data-view=audience]) #comments p:before{top:8px}
+#tt-projector-controls{margin:16px 0;padding:16px}
+#tt-projector-controls #tt-tabs{margin:12px 0}
+#tt-projector-controls #tt-characters{margin:12px 0 0}
+#tt-projector-controls #tt-share-status{font-size:14px}
+body[data-view=screen] #chatStatus{display:none}
+body[data-view=screen] #tt-bot-heading{font-size:clamp(20px,1.8vw,28px);border:0;padding:2px 8px 10px}
+body[data-view=screen] #tt-footer{margin:0}
+body[data-view=screen] #tt-lifeline-bar{padding:2px 0}
+body[data-view=screen] #tt-bottom{margin-top:4px}
+@media(min-width:801px){
+ body[data-view=screen] #workshop{grid-template-rows:auto minmax(0,1fr) auto;gap:14px}
+ body[data-view=screen] #tt-desk{min-height:0}
+ body[data-view=screen] #tt-side{display:flex}
+ body[data-view=screen] #tt-ring{max-width:min(220px,23vh)}
+ body[data-view=screen] #tt-metric{gap:12px}
+ body[data-view=screen] #comments{flex:none;min-height:120px;max-height:120px}
+ body[data-view=screen] #tt-bot-mirror{min-height:0}
+}
+@media(max-width:800px){
+ body:not([data-view=audience]) #tt-workspace{grid-template-columns:minmax(0,1fr) 140px}
+ body:not([data-view=audience]) #tt-desk{min-height:360px}
+ body:not([data-view=audience]) #projector>h2{font-size:20px}
+ body:not([data-view=audience]) #average{font-size:36px}
+ body:not([data-view=audience]) #tt-bot-mirror{height:280px;min-height:0}
+ #tt-projector-controls #tt-tabs{grid-template-columns:1fr}
+}

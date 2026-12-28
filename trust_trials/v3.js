@@ -241,7 +241,7 @@ function ttBuild(){
  const desk=ttNode('div','tt-desk');desk.append(tabs,$('transcriptPanel'));
  const join=ttNode('section','tt-join');join.append($('projector').querySelector('.join'));desk.append(join,$('graphPanel'));
  const side=ttNode('div','tt-side');side.append($('projector'),$('commentsPanel'));
- const workspace=ttNode('div','tt-workspace');workspace.append(desk,side);w.append(workspace);
+ const workspace=ttNode('div','tt-workspace');workspace.append(desk,side,$('commentsPanel'));w.append(workspace);
  const average=$('projector'),heading=ttNode('h2',null,'TRUST PULSE');average.prepend(heading);
  const metric=ttNode('div','tt-metric'),question=ttNode('div','tt-metric-question');question.append($('projectQuestion'));
  const ring=ttNode('div','tt-ring','<svg viewBox="0 0 160 160" aria-hidden="true"><defs><linearGradient id="tt-ring-gradient"><stop stop-color="#ffed00"/><stop offset="1" stop-color="#00e742"/></linearGradient></defs><circle cx="80" cy="80" r="68" fill="none" stroke="url(#tt-ring-gradient)" stroke-width="14"/></svg>');ring.append($('average'));ring.append(ttNode('span',null,'/100'));
@@ -282,7 +282,7 @@ function ttBuild(){
 ttBuild();
 function ttSelectTabs(){
  const display=view!=='audience';
- $('tt-workspace').hidden=!display;$('tt-characters').hidden=!display;$('tt-tabs').hidden=!display;
+ $('tt-workspace').hidden=!display;$('tt-characters').hidden=view!=='host';$('tt-tabs').hidden=view!=='host';
  $('tt-audience-tabs').hidden=display;$('tt-gallery-panel').hidden=display||ttAudienceTab!=='gallery';
  $('audience').hidden=display||ttAudienceTab!=='meter';
  if(display){
@@ -299,8 +299,8 @@ render=function(s){
  const r=s.round,f=r.feedback;
  if(ttRound!==r.id){ttRound=r.id;ttTab='bot';ttRevealed=false;ttChatKey='';}
  if(f.graph_revealed&&!ttRevealed){ttTab='graph';ttRevealed=true;}
- $('tt-team').querySelector('small').textContent='TEAM / ROUND '+r.number;
- $('group').textContent=r.team;
+ $('tt-team').querySelector('small').textContent='TEAM / SCENARIO - ROUND '+r.number;
+ $('group').textContent=r.case.character+' - '+r.team;
  $('timer').textContent=F.fmt(r.remaining);
  $('phase').textContent=r.paused?'paused':r.phase==='scoring'?'Debrief ended':r.phase;
  $('prompts').textContent=(r.max_prompts-r.used)+' prompts left · '+(r.phase==='ready'?'Prepare':r.prompt_control);
@@ -312,7 +312,7 @@ render=function(s){
  for(const id of ['question','projectQuestion']){
   $(id).innerHTML=E(f.question.text).replace(/(this character will respond constructively|how confident)/g,'<mark>$1</mark>');
  }
- $('tt-bot-heading').textContent='SIMON — LIVE BOT WINDOW · '+r.case.character;
+ $('tt-bot-heading').textContent='LIVE BOT WINDOW';
  $('tt-tab-graph').disabled=!f.graph_revealed;
  $('tt-tab-graph').title=f.graph_revealed?'Review audience perception over time':'Available after faculty reveals the timeline';
  for(const b of $('tt-characters').children){
@@ -330,11 +330,15 @@ render=function(s){
   const b=$('tt-life-'+name);b.disabled=!['host','team'].includes(view)||r.lifelines[name]||r.phase!=='live'||r.busy||r.manual_pending||!!r.lifeline;
  }
  $('videoPanel').hidden=view!=='host';
+ ttTab=r.projector_view||'bot';
  ttSelectTabs();
+ if(view==='screen'){
+  $('comments').innerHTML=r.comments.slice(-4).map(c=>'<p title="'+E(c.text)+'">'+E(c.text)+'</p>').join('')||'<p>No approved observations yet.</p>';
+ }
 };
 document.addEventListener('click',ev=>{
  const b=ev.target.closest('button');if(!b)return;
- if(b.dataset.tab){ttTab=b.dataset.tab;ttSelectTabs();}
+ if(b.dataset.tab&&view==='host')action('projector_view',{display:b.dataset.tab}).catch(e=>say(e.message,true));
  if(b.dataset.audienceTab){ttAudienceTab=b.dataset.audienceTab;ttSelectTabs();}
  if(b.dataset.case&&view==='host'){$('character').value=b.dataset.case;$('character').focus();$('prepareForm').scrollIntoView({block:'center',behavior:'smooth'});}
  if(b.dataset.quickLife){
@@ -380,6 +384,7 @@ poll();setInterval(poll,1500);setInterval(flush,300);
   if(old)old.getTracks().forEach(t=>t.stop());
   video.srcObject=null;video.hidden=true;panel.classList.remove('tt-mirroring');
   start.disabled=false;stop.disabled=true;status.textContent=message;
+  window.dispatchEvent(new Event('tt-mirror-changed'));
  }
  start.addEventListener('click',async()=>{
   if(pending||stream)return;
@@ -392,6 +397,7 @@ poll();setInterval(poll,1500);setInterval(flush,300);
    const track=selected.getVideoTracks()[0];
    if(!track||track.readyState==='ended'){selected.getTracks().forEach(t=>t.stop());throw new Error('No active video track');}
    stream=selected;pending=false;video.srcObject=selected;video.hidden=false;panel.classList.add('tt-mirroring');
+   window.dispatchEvent(new Event('tt-mirror-changed'));
    track.addEventListener('ended',()=>{if(stream===selected)cleanup('Sharing ended. The built-in conversation is visible again.');},{once:true});
    status.textContent='Mirroring the selected tab locally. External chat is not automatically recorded or transcribed.';
    try{await video.play();}catch(_){status.textContent='Tab selected, but playback could not start. Stop sharing and try again.';}
@@ -401,7 +407,7 @@ poll();setInterval(poll,1500);setInterval(flush,300);
   }
  });
  stop.addEventListener('click',()=>cleanup('Sharing stopped. The built-in conversation is visible again.'));
- enlarge.addEventListener('click',()=>expanded(!desk.classList.contains('tt-expanded')));
+ enlarge.addEventListener('click',()=>{if(view==='host')action('projector_expand',{expanded:!state.round.projector_expanded}).catch(e=>say(e.message,true));});
  document.addEventListener('keydown',ev=>{if(ev.key==='Escape'){expanded(false);}});
  window.addEventListener('pagehide',()=>cleanup('Sharing stopped.'));
 })();
@@ -448,4 +454,74 @@ poll();setInterval(poll,1500);setInterval(flush,300);
  });
  bind('reactionToggle',()=>action('switches',{reactions:!state.reactions_enabled,suggestions:state.suggestions_enabled}));
  if(state)update(state);
+})();
+
+/* Projector controls live in the private faculty panel, never over the bot. */
+(function installProjectorControls(){
+ if(view==='audience')return;
+ const panel=ttNode('section','tt-projector-controls','<h3>Projector display & bot sharing</h3><p>Select Bot Window, QR Code, or the released Trust Score Graph. Prepare the team and scenario below. Sharing requires this control tab to stay open in the same browser profile as the projector.</p>');
+ panel.append($('tt-tabs'),$('tt-share-controls'),$('tt-share-status'),$('tt-characters'));
+ $('faculty').querySelector('h2').after(panel);
+ if(view!=='host')panel.hidden=true;
+ const original=render;
+ render=function(s){
+  original(s);
+  $('tt-desk').classList.toggle('tt-expanded',view==='screen'&&!!s.round.projector_expanded);
+  $('tt-share-enlarge').textContent=s.round.projector_expanded?'Restore projector':'Enlarge projector';
+  $('tt-share-enlarge').setAttribute('aria-pressed',String(!!s.round.projector_expanded));
+ };
+})();
+
+/* Same-browser video relay: signaling only through BroadcastChannel, no server
+   upload, no audio, no transcript, no STUN/TURN or external media service. */
+(function installLocalProjectorRelay(){
+ if(!['host','screen'].includes(view)||!window.BroadcastChannel||!window.RTCPeerConnection)return;
+ const channel=new BroadcastChannel('trust-trials-local-projector-v1');
+ const id=crypto.randomUUID(),peers=new Map(),video=$('tt-bot-mirror');
+ let remoteStream=null;
+ function post(to,type,data={}){channel.postMessage({from:id,to,type,...data});}
+ function close(peer){const p=peers.get(peer);if(p){p.pc.close();peers.delete(peer);}}
+ function clearRemote(){
+  remoteStream=null;video.srcObject=null;video.hidden=true;$('transcriptPanel').classList.remove('tt-mirroring');
+ }
+ function make(peer){
+  close(peer);const pc=new RTCPeerConnection({iceServers:[]}),p={pc,candidates:[]};peers.set(peer,p);
+  pc.onicecandidate=e=>{if(e.candidate)post(peer,'ice',{candidate:e.candidate.toJSON()});};
+  pc.ontrack=e=>{
+   remoteStream=e.streams[0]||new MediaStream([e.track]);video.srcObject=remoteStream;
+   video.hidden=false;$('transcriptPanel').classList.add('tt-mirroring');video.play().catch(()=>{});
+  };
+  pc.onconnectionstatechange=()=>{if(['failed','closed','disconnected'].includes(pc.connectionState)){close(peer);if(view==='screen')clearRemote();}};
+  return p;
+ }
+ async function offer(peer){
+  const stream=video.srcObject;
+  if(view!=='host'||!stream||!stream.getVideoTracks().some(t=>t.readyState==='live'))return;
+  const existing=peers.get(peer);if(existing&&['new','connecting','connected'].includes(existing.pc.connectionState))return;
+  const p=make(peer);stream.getVideoTracks().forEach(t=>p.pc.addTrack(t,stream));
+  await p.pc.setLocalDescription(await p.pc.createOffer());post(peer,'offer',{description:p.pc.localDescription.toJSON()});
+ }
+ channel.onmessage=async e=>{
+  const m=e.data;if(!m||m.from===id||(m.to&&m.to!==id))return;
+  try{
+   if(m.type==='ready'&&view==='host')await offer(m.from);
+   else if(m.type==='offer'&&view==='screen'){
+    const p=make(m.from);await p.pc.setRemoteDescription(m.description);
+    await p.pc.setLocalDescription(await p.pc.createAnswer());post(m.from,'answer',{description:p.pc.localDescription.toJSON()});
+   }else if(m.type==='answer'&&view==='host'){
+    const p=peers.get(m.from);if(p){await p.pc.setRemoteDescription(m.description);for(const c of p.candidates)await p.pc.addIceCandidate(c);p.candidates=[];}
+   }else if(m.type==='ice'){
+    const p=peers.get(m.from);if(p){if(p.pc.remoteDescription)await p.pc.addIceCandidate(m.candidate);else p.candidates.push(m.candidate);}
+   }else if(m.type==='stopped'&&view==='screen'){close(m.from);clearRemote();}
+  }catch(_){close(m.from);if(view==='screen')clearRemote();}
+ };
+ window.addEventListener('tt-mirror-changed',()=>{
+  if(view!=='host')return;
+  for(const key of [...peers.keys()])close(key);
+  post(null,'stopped');if(video.srcObject)post(null,'available');
+ });
+ channel.addEventListener('message',e=>{if(view==='screen'&&e.data?.type==='available')post(null,'ready');});
+ const timer=setInterval(()=>{if(view==='screen'&&!remoteStream)post(null,'ready');},2000);
+ if(view==='screen')post(null,'ready');
+ window.addEventListener('pagehide',()=>{clearInterval(timer);post(null,'stopped');for(const key of [...peers.keys()])close(key);channel.close();});
 })();

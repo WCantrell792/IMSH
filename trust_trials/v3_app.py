@@ -91,6 +91,8 @@ class LiveTrialsApp(core.TrialsApp):
                 view=='host' or (view in ('screen','team') and (f['show_average'] or released)))
             out['round']['audience_average']=out['round']['feedback']['average']
             out['round']['show_average']=f['show_average']
+            out['round']['projector_view']=r.get('projector_view','bot')
+            out['round']['projector_expanded']=r.get('projector_expanded',False)
             out['round']['rating_open']=r['phase']=='live' and r['voting'] and not r['paused']
             out['round']['my_sequence']=f['sequences'].get(uid,-1) if view=='audience' else None
             for k in ('judges','judge_ready','ai','ai_ready','ai_reviewed','ai_busy','reveals'):
@@ -171,8 +173,14 @@ class LiveTrialsApp(core.TrialsApp):
                 self.round=self.new_round(i,team);self.submitted.clear();self.reactions=[]
             elif op=='reveal_graph':
                 if r['phase'] not in ('scoring','debrief','complete'):raise core.APIError('End the debrief before revealing its timeline.',409)
-                r['feedback']['graph_revealed']=True;r['voting']=False
+                r['feedback']['graph_revealed']=True;r['voting']=False;r['projector_view']='graph'
                 if r['phase']!='complete':r['phase']='debrief'
+            elif op=='projector_view':
+                display=d.get('display')
+                if display not in ('bot','qr','graph'):raise core.APIError('Choose a supported projector view.')
+                if display=='graph' and not r['feedback']['graph_revealed']:raise core.APIError('Reveal the timeline before displaying it.',409)
+                r['projector_view']=display
+            elif op=='projector_expand':r['projector_expanded']=d.get('expanded') is True
             elif op=='show_average':r['feedback']['show_average']=d.get('show') is True
             elif op=='marker':
                 if r['feedback']['started_at'] is None:raise core.APIError('Start before marking an exchange.')
