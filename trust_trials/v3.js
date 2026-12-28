@@ -115,7 +115,7 @@ function render(s){
   $('analysis').textContent=h.analysis?JSON.stringify(h.analysis,null,2)+(h.analysis_reviewed?'\nFaculty reviewed.':'\nDraft: review required.'):'No AI behavior review. This is optional; no score is generated.';
   $('evaluate').disabled=h.analysis_busy||!['scoring','debrief'].includes(r.phase);
   $('approveAI').disabled=!h.analysis||h.analysis_reviewed;
-  $('queue').innerHTML=h.queue.map(c=>'<article><p>'+E(c.text)+' ['+E(c.status)+']</p><button type="button" data-moderate="'+c.id+'" data-status="approved">Approve</button> <button type="button" data-moderate="'+c.id+'" data-status="rejected">Hide</button></article>').join('');
+  if(!document.body.classList.contains('tt-control-room')) $('queue').innerHTML=h.queue.map(c=>'<article><p>'+E(c.text)+' ['+E(c.status)+']</p><button type="button" data-moderate="'+c.id+'" data-status="approved">Approve</button> <button type="button" data-moderate="'+c.id+'" data-status="rejected">Hide</button></article>').join('');
   $('history').textContent=JSON.stringify(h.history,null,2);
  }
 }
@@ -525,4 +525,165 @@ poll();setInterval(poll,1500);setInterval(flush,300);
  });
  const timer=setInterval(sync,500);sync();
  window.addEventListener('pagehide',()=>{clearInterval(timer);attached=null;video.srcObject=null;});
+})();
+
+
+/* White control room. Host-only presentation; existing capture/auth APIs retained. */
+(function installControlRoom(){
+ if(view!=='host')return;
+ document.body.classList.add('tt-control-room');
+ const w=$('workshop'),faculty=$('faculty');
+ const card=(id,title)=>ttNode('section',id,'<h2>'+title+'</h2>');
+ const room=ttNode('div','cr-room'),sidebar=ttNode('aside','cr-sidebar');
+ const heading=ttNode('div','cr-heading','<div><b>TRUST TRIALS</b><small>THE DEBRIEFING EXPERIMENT</small></div><div><h1>Control Room</h1><p>Facilitator controls for projector & debrief</p></div>');
+ w.prepend(heading,room);room.append(sidebar,faculty);
+ const preview=card('cr-preview','Projector Preview');
+ const viewport=ttNode('div','cr-preview-viewport'),stage=ttNode('div','cr-preview-stage');
+ stage.setAttribute('aria-label','Live local projector preview');
+ stage.append(w.querySelector('.tt-top'),$('tt-workspace'),$('tt-footer'));
+ viewport.append(stage);preview.append(viewport,ttNode('p','cr-preview-note','Local preview of the selected projector content. Open Projector for the audience display.'));
+ sidebar.append(preview);
+ const links=card('cr-links','System Links');
+ links.append($('facultyQuickLinks'));
+ links.querySelector('strong').remove();
+ links.querySelector('a[href="/host"]').textContent='Control panel (this page)';
+ links.querySelector('a[href="/"]').textContent='Phone / Audience response';
+ sidebar.append(links);
+ const system=card('cr-system','System Status');
+ system.append($('notice'),$('storage'),$('storageWarning'));sidebar.append(system);
+ const legacy=ttNode('details','cr-advanced','<summary>Settings, media, notes & exports</summary>');
+ // Preserve every existing form and event listener by moving nodes, not cloning.
+ for(const child of [...faculty.children])legacy.append(child);
+ faculty.append(legacy);
+ const moderation=card('cr-moderation','Peanut Gallery Moderation <span id="cr-pending" class="cr-badge">0 pending</span>');
+ moderation.append(ttNode('p','cr-review-help','Private review queue. Only approved comments reach the projector.'));
+ const filter=ttNode('label',null,'Show comments<select id="cr-review-filter"><option value="pending">Pending review</option><option value="approved">Approved</option><option value="rejected">Hidden</option><option value="all">All comments</option></select>');
+ moderation.append(filter,ttNode('p','cr-review-status'));
+ $('cr-review-status')?.setAttribute('role','status'); // attached below
+ moderation.append($('queue'));faculty.prepend(moderation);
+ $('cr-review-status').setAttribute('role','status');
+ $('cr-pending').setAttribute('aria-live','polite');
+ const setup=card('cr-setup','1  Set Up Round');setup.append($('prepareForm'));
+ $('character').parentElement.firstChild.textContent='Scenario / Character';
+ $('teamName').parentElement.firstChild.textContent='Team / Debriefing group';
+ $('teamName').setAttribute('placeholder','Enter a team name');
+ const suggestions=ttNode('datalist','cr-team-options','<option value="Team A"></option><option value="Team B"></option><option value="Team C"></option><option value="Team D"></option>');
+ $('teamName').setAttribute('list','cr-team-options');setup.append(suggestions);
+ const debrief=card('cr-debrief','2  Control the Debrief');
+ debrief.append(ttNode('div','cr-round-status'),$('controls'));
+ const timing=ttNode('label',null,'Round duration<select id="cr-duration"><option value="180">3:00</option><option value="300">5:00</option><option value="420">7:00</option><option value="600">10:00</option></select>');
+ debrief.append(timing,ttNode('p',null,'Change duration between rounds. Start, pause, resume and end using the controls above.'));
+ const duo=ttNode('div','cr-duo');
+ const display=card('cr-display','3  Projector Display');
+ display.append(ttNode('label',null,'Audience sees<select id="cr-display-select"><option value="bot">Live Bot Window</option><option value="qr">QR Code</option><option value="graph">Trust Score Graph</option></select>'),$('tt-open-projector'),$('tt-share-enlarge'));
+ const sharing=card('cr-sharing','4  Share the Bot');
+ sharing.append($('tt-share-start'),$('tt-share-stop'),$('tt-share-status'));
+ sharing.append(ttNode('p',null,'Select the bot browser tab. Keep this control room open in the same browser.'));
+ duo.append(display,sharing);
+ const audience=card('cr-audience','5  Audience & Inputs');
+ const toggles=ttNode('div','cr-switches');
+ function toggle(id,label,handler){
+  const row=ttNode('label',null,'<span>'+label+'</span><input id="'+id+'" type="checkbox" role="switch">');
+  toggles.append(row);
+  row.querySelector('input').addEventListener('change',async ev=>{
+   const input=ev.target;input.disabled=true;
+   try{await handler(input.checked);}
+   catch(e){say(e.message,true);}
+   finally{input.disabled=false;if(state?.host)update(state);}
+  });
+ }
+ toggle('cr-comments-enabled','Accept audience comments',checked=>action('switches',{reactions:state.reactions_enabled,suggestions:checked}));
+ toggle('cr-average-enabled','Show live trust score',checked=>action('show_average',{show:checked}));
+ toggle('cr-reactions-enabled','Audience emoji reactions',checked=>action('switches',{reactions:checked,suggestions:state.suggestions_enabled}));
+ toggle('cr-manual-enabled','Manual character responses',checked=>action('manual',{enabled:checked}));
+ audience.append(toggles);
+ const tools=ttNode('details','cr-tools','<summary>Round Tools - prompts, lifelines & exchange markers</summary>');
+ const counter=ttNode('label',null,'Prompt counting<select id="cr-counter-mode"><option value="manual">Manual</option><option value="automatic">Automatic</option></select>');
+ tools.append(counter,$('minusPrompt'),$('plusPrompt'),$('resetPrompts'),$('lifelines'),$('markerForm'),$('manualPanel'));
+ const simulation=ttNode('details','cr-media','<summary>Media & Files - simulation video</summary>');
+ simulation.append($('videoPanel'));
+ faculty.append(setup,debrief,duo,audience,tools,simulation,legacy);
+ legacy.querySelector(':scope > h2').textContent='Advanced workshop settings';
+ const oldNotes=$('notesForm').closest('details');
+ oldNotes.querySelector('summary').textContent='Faculty notes and history';
+ // The legacy buttons remain for compatibility but the new UI supersedes them.
+ for(const id of ['tt-projector-controls','counterMode','manual','reactionToggle','averageToggle'])$(id).classList.add('cr-legacy-control');
+ let queueKey='',currentRound=null,reviewBusy=false;
+ function reviewQueue(s,force=false){
+  const all=s.host.queue||[],pending=all.filter(c=>c.status==='pending');
+  $('cr-pending').textContent=pending.length+' pending';
+  const selected=$('cr-review-filter').value;
+  const rows=all.filter(c=>selected==='all'||c.status===selected).slice().reverse();
+  const key=JSON.stringify([s.round.id,selected,rows]);
+  if(!force&&key===queueKey)return;queueKey=key;
+  const scroll=$('queue').scrollTop;
+  $('queue').replaceChildren();
+  if(!rows.length){$('queue').append(ttNode('p',null,selected==='pending'?'No comments awaiting review. New comments appear here automatically.':'No comments in this category.'));return;}
+  for(const c of rows){
+   const item=ttNode('article'),text=ttNode('p');text.textContent=c.text;
+   const status=ttNode('small');status.textContent=c.status;
+   item.append(text,status);
+   for(const [value,label] of [['approved','Approve'],['rejected','Hide']]){
+    const b=ttNode('button',null,label);b.type='button';b.dataset.reviewId=c.id;b.dataset.reviewStatus=value;b.dataset.reviewRound=s.round.id;
+    b.disabled=c.status===value||reviewBusy;item.append(b);
+   }
+   $('queue').append(item);
+  }
+  $('queue').scrollTop=scroll;
+ }
+ $('cr-review-filter').addEventListener('change',()=>{if(state?.host)reviewQueue(state,true);});
+ $('queue').addEventListener('click',async ev=>{
+  const b=ev.target.closest('[data-review-id]');if(!b||b.disabled||reviewBusy)return;
+  if(b.dataset.reviewRound!==state?.round.id){$('cr-review-status').textContent='Round changed. Review the current queue.';return;}
+  reviewBusy=true;
+  for(const button of $('queue').querySelectorAll('button'))button.disabled=true;
+  try{
+   await action('moderate',{id:b.dataset.reviewId,status:b.dataset.reviewStatus});
+   $('cr-review-status').textContent=b.dataset.reviewStatus==='approved'?'Approved for the projector.':'Comment hidden from the projector.';
+  }catch(e){$('cr-review-status').textContent=e.message;}
+  finally{reviewBusy=false;if(state?.host)reviewQueue(state,true);}
+ });
+ function selectAction(id,handler){
+  $(id).addEventListener('change',async ev=>{
+   const input=ev.target;input.disabled=true;
+   try{await handler(input.value);}
+   catch(e){say(e.message,true);}
+   finally{input.disabled=false;if(state?.host)update(state);}
+  });
+ }
+ selectAction('cr-display-select',value=>action('projector_view',{display:value}));
+ selectAction('cr-counter-mode',value=>action('prompt_mode',{mode:value}));
+ selectAction('cr-duration',async value=>{
+  if(state.round.phase==='live')throw new Error('Change duration between rounds.');
+  await action('config',{...state.host.config,duration:Number(value)});
+  $('duration').value=state.host.config.duration;
+ });
+ function sizePreview(){
+  const width=viewport.clientWidth;if(!width)return;
+  stage.style.transform='scale('+(width/1280)+')';
+  viewport.style.height=(width*800/1280)+'px';
+ }
+ if(typeof ResizeObserver!=='undefined')new ResizeObserver(sizePreview).observe(viewport);
+ window.addEventListener('resize',sizePreview);
+ function update(s){
+  const r=s.round;
+  if(currentRound!==r.id){currentRound=r.id;$('teamName').value=r.team;$('character').value=String(r.case_id);$('cr-review-status').textContent='';}
+  $('cr-round-status').textContent='Round '+r.number+' | '+r.team+' | '+r.case.character+' | '+(r.paused?'Paused':r.phase)+' | '+F.fmt(r.remaining)+' remaining';
+  for(const [id,value] of [['cr-display-select',r.projector_view||'bot'],['cr-counter-mode',r.prompt_control],['cr-duration',String(s.host.config.duration)]]){
+   if(![...$(id).options].some(o=>o.value===value)){const opt=document.createElement('option');opt.value=value;opt.textContent=id==='cr-duration'?F.fmt(Number(value)):value;$(id).append(opt);}
+   if(document.activeElement!==$(id))$(id).value=value;
+  }
+  $('cr-display-select').querySelector('option[value="graph"]').disabled=!r.feedback.graph_revealed;
+  $('cr-duration').disabled=r.phase==='live';
+  for(const id of ['character','teamName'])$(id).disabled=r.phase==='live'||r.busy;
+  $('prepareForm').querySelector('button').disabled=r.phase==='live'||r.busy;
+  for(const [id,checked] of [['cr-comments-enabled',s.suggestions_enabled],['cr-average-enabled',r.show_average],['cr-reactions-enabled',s.reactions_enabled],['cr-manual-enabled',s.host.manual]])$(id).checked=!!checked;
+  // A switch is only used for persistent state, never to bypass capture consent.
+  for(const input of document.querySelectorAll('#settingsForm input[type="checkbox"]'))input.setAttribute('role','switch');
+  reviewQueue(s);sizePreview();
+ }
+ const original=render;
+ render=function(s){original(s);if(s.host)update(s);};
+ if(state?.host)update(state);
+ sizePreview();
 })();
