@@ -242,7 +242,7 @@ function ttBuild(){
  const join=ttNode('section','tt-join');join.append($('projector').querySelector('.join'));desk.append(join,$('graphPanel'));
  const side=ttNode('div','tt-side');side.append($('projector'),$('commentsPanel'));
  const workspace=ttNode('div','tt-workspace');workspace.append(desk,side);w.append(workspace);
- const average=$('projector'),heading=ttNode('h2',null,'LIVE AUDIENCE AVERAGE');average.prepend(heading);
+ const average=$('projector'),heading=ttNode('h2',null,'TRUST PULSE');average.prepend(heading);
  const metric=ttNode('div','tt-metric'),question=ttNode('div','tt-metric-question');question.append($('projectQuestion'));
  const ring=ttNode('div','tt-ring','<svg viewBox="0 0 160 160" aria-hidden="true"><defs><linearGradient id="tt-ring-gradient"><stop stop-color="#ffed00"/><stop offset="1" stop-color="#00e742"/></linearGradient></defs><circle cx="80" cy="80" r="68" fill="none" stroke="url(#tt-ring-gradient)" stroke-width="14"/></svg>');ring.append($('average'));ring.append(ttNode('span',null,'/100'));
  const count=ttNode('div','tt-count',ttIcon('people'));count.append(ttNode('strong','tt-contributors','0'),ttNode('span',null,'responding'),$('count'));
