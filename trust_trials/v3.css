@@ -240,3 +240,112 @@ body.tt-control-room #cr-tools #chatForm{background:#f1f6fa;margin-bottom:12px;b
 body.tt-control-room #cr-tools #chatText{min-height:80px;height:80px}
 body.tt-control-room #cr-tools #chatForm label{font-size:14px}
 body.tt-control-room #cr-tools #chatStatus{display:block;color:#52647a}
+
+
+/* Reference-aligned host layout, revision 2. Scoped away from audience/screen. */
+body.tt-control-room{background:#fbfdfd;padding:14px;color:#061a39;font-family:"Arial Narrow","Liberation Sans Narrow",Arial,sans-serif}
+body.tt-control-room #main{max-width:1800px}
+body.tt-control-room #cr-heading{gap:30px;margin-bottom:14px;padding:0 12px 16px;border-color:#cbd8e2;min-height:82px}
+body.tt-control-room #cr-heading .cr-wordmark{display:flex;align-items:center;gap:15px;padding-right:32px;border-right:1px solid #91a0b2}
+body.tt-control-room #cr-heading .cr-wordmark>.tt-icon{width:44px;height:60px;color:#008e98}
+body.tt-control-room #cr-heading b{font-size:34px;line-height:1}
+body.tt-control-room #cr-heading small{margin-top:7px;border-radius:5px;font-size:14px}
+body.tt-control-room #cr-heading h1{font-size:36px;line-height:1.05}
+body.tt-control-room #cr-heading p{font-size:19px;margin-top:5px;color:#061a39}
+body.tt-control-room #cr-mayo{margin-left:auto;width:48px}
+body.tt-control-room #cr-mayo img{width:48px;height:auto;filter:brightness(0) saturate(100%);display:block}
+body.tt-control-room #cr-room{grid-template-columns:minmax(270px,27%) minmax(0,1fr);gap:14px}
+body.tt-control-room #cr-sidebar{gap:12px;min-width:0}
+body.tt-control-room #faculty{gap:12px;min-width:0}
+body.tt-control-room #cr-sidebar>section,body.tt-control-room #faculty>section,body.tt-control-room #cr-duo>section,body.tt-control-room #faculty>details,body.tt-control-room #cr-sidebar-nav{border:1px solid #cbd6e1;border-radius:15px;box-shadow:0 0 1px #cad2db;background:linear-gradient(120deg,#fff,#f8fcfc);padding:14px}
+body.tt-control-room #cr-room h2{font-size:23px;font-weight:800;display:flex;align-items:center;gap:9px;margin-bottom:12px;color:#061a39}
+body.tt-control-room #cr-room h2 .tt-icon{color:#008c93;width:29px;height:29px}
+body.tt-control-room .cr-step{display:inline-flex;align-items:center;justify-content:center;border-radius:50%;background:#008c91;color:#fff;font-size:25px;font-weight:800;width:40px;height:40px;flex:0 0 40px;margin-top:-5px;margin-bottom:-5px}
+body.tt-control-room #faculty button,body.tt-control-room #cr-sidebar button{min-height:42px;border:1.5px solid #008c91;border-radius:10px;font-size:17px;background:white;color:#07273d;padding:8px 15px}
+body.tt-control-room #faculty select,body.tt-control-room #faculty input:not([type=checkbox]){min-height:46px;border-radius:12px;font-weight:700;font-size:18px;background:#fff;color:#061a39}
+body.tt-control-room #faculty label{font-size:17px}
+body.tt-control-room #prepareForm{grid-template-columns:1fr 1.1fr 1.15fr;gap:20px}
+body.tt-control-room #prepareForm label{min-width:0;border-right:1px solid #d4dde5;padding-right:18px}
+body.tt-control-room #prepareForm button{min-height:50px;font-size:19px;align-self:end}
+body.tt-control-room #cr-debrief{display:grid;grid-template-columns:1.25fr 1fr .8fr;gap:5px 24px;align-items:center}
+body.tt-control-room #cr-debrief h2{grid-column:1/-1}
+body.tt-control-room #cr-debrief #controls{grid-column:1;grid-row:2;display:flex;margin:0;gap:6px}
+body.tt-control-room #controls button{flex:1}
+body.tt-control-room #controls button[data-op=start]{background:#009d4c;border:0;color:white;border-radius:22px;font-size:23px;min-height:60px}
+body.tt-control-room #controls button[data-op=start]:before{content:"\25b6";font-size:24px}
+body.tt-control-room #cr-round-status{grid-column:2;grid-row:2;background:none;border-left:1px solid #cbd6e1;border-radius:0;padding-left:22px;font-size:18px;color:#061a39}
+body.tt-control-room #cr-debrief>label{grid-column:3;grid-row:2;margin:0;border-left:1px solid #cbd6e1;padding-left:20px}
+body.tt-control-room #cr-debrief>p{grid-column:1/-1;margin:2px 0 0;font-size:12px}
+body.tt-control-room #cr-duo{grid-template-columns:1fr 1.05fr;gap:12px}
+body.tt-control-room #cr-display>p{margin:0 0 10px 49px;font-size:15px}
+body.tt-control-room #cr-display #tt-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:10px 0}
+body.tt-control-room #cr-display #tt-tabs button{display:flex;flex-direction:column;gap:6px;white-space:normal;font-size:17px;line-height:1.1;min-height:88px;border:1px solid #d2dce5;padding:10px}
+body.tt-control-room #cr-display #tt-tabs button[aria-selected=true]{background:linear-gradient(110deg,#009698,#00767e);border-color:#008b91;color:white;box-shadow:none}
+body.tt-control-room #cr-display #tt-tabs button .tt-icon{width:31px;height:34px}
+body.tt-control-room #cr-sharing h2{font-size:21px}
+body.tt-control-room #cr-sharing h2 small{font-size:16px}
+body.tt-control-room #cr-share-row{display:flex;align-items:center;gap:10px;border-top:1px solid #e4eaf0;padding:20px 0 8px;flex-wrap:wrap}
+body.tt-control-room #cr-share-row>span{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:700;flex:1}
+body.tt-control-room #cr-share-row .cr-share-switch{display:flex;align-items:center;gap:5px;margin:0}
+body.tt-control-room #cr-share-row button{background:#00495c;color:white;font-size:14px}
+body.tt-control-room #cr-sharing .cr-share-start{font-size:14px;margin:8px 0}
+body.tt-control-room #cr-sharing p{font-size:14px;line-height:1.4}
+body.tt-control-room #cr-switches{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 24px}
+body.tt-control-room #cr-switches label{font-size:17px;padding:9px 0;margin:0}
+body.tt-control-room #faculty input[role=switch]{width:52px;min-width:52px;height:29px;background:#8192a2}
+body.tt-control-room #faculty input[role=switch]:before{width:23px;height:23px;top:3px;left:3px}
+body.tt-control-room #faculty input[role=switch]:checked{background:#00a64e}
+body.tt-control-room #faculty input[role=switch]:checked:before{transform:translateX(23px)}
+body.tt-control-room #faculty>details{padding:10px 14px}
+body.tt-control-room #faculty>details>summary{font-size:20px;line-height:1.4;min-height:28px}
+body.tt-control-room #cr-sidebar-nav{display:flex;flex-direction:column;padding:8px}
+body.tt-control-room #cr-sidebar-nav a{display:flex;align-items:center;gap:14px;padding:10px 14px;border-radius:10px;text-decoration:none;font-size:19px;color:#061a39;font-weight:700}
+body.tt-control-room #cr-sidebar-nav a:first-child{background:#d7fbfa;border:1px solid #6ce0dd}
+body.tt-control-room #cr-sidebar-nav .tt-icon{width:28px;height:29px}
+body.tt-control-room #cr-links #facultyQuickLinks a{font-size:18px;color:#061a39;padding:13px 7px}
+body.tt-control-room #cr-links #facultyQuickLinks a:before{content:"\2197";color:#008b91;margin-right:14px}
+body.tt-control-room #cr-links-help{font-size:12px;margin-bottom:0}
+body.tt-control-room #cr-preview-viewport{width:100%;position:relative;overflow:hidden;aspect-ratio:8/5}
+body.tt-control-room #cr-preview-stage{position:absolute;top:0;left:0;width:1280px;height:800px;min-height:800px;max-height:800px}
+body.tt-control-room #cr-preview-stage .tt-top{display:grid;grid-template-columns:1.3fr 1.4fr .9fr .9fr 65px}
+body.tt-control-room #cr-preview-stage #tt-team{min-width:0}
+body.tt-control-room #cr-preview-stage #commentsPanel{min-height:0}
+body.tt-control-room #cr-preview-stage #tt-ring{max-width:190px}
+body.tt-control-room #cr-preview-stage p{font-size:18px}
+body.tt-control-room #cr-preview-stage #tt-workspace{min-height:0;overflow:hidden}
+body.tt-control-room #cr-preview-stage #tt-join .join img{width:360px}
+body.tt-control-room #cr-preview-note{font-size:12px}
+body.tt-control-room #cr-refresh-preview{float:none;margin-top:5px;min-height:32px;font-size:14px;padding:4px 12px}
+body.tt-control-room .cr-live-label{color:#00a74d;font-size:18px}
+body.tt-control-room #cr-system h2{font-size:18px}
+body.tt-control-room #queue{height:auto;min-height:45px;max-height:240px}
+body.tt-control-room #cr-review-status:empty{display:none}
+body.tt-control-room #cr-review-filter{font-size:15px;min-height:38px}
+body.tt-control-room #cr-advanced>h2,body.tt-control-room #cr-advanced>.row:empty{display:none}
+body.tt-control-room #cr-advanced p,body.tt-control-room #cr-advanced h3{color:#102344}
+@media(max-width:1150px){
+ body.tt-control-room #cr-room{grid-template-columns:270px minmax(0,1fr)}
+ body.tt-control-room #cr-duo{grid-template-columns:1fr}
+ body.tt-control-room #prepareForm{grid-template-columns:1fr 1fr}
+ body.tt-control-room #prepareForm button{grid-column:1/-1}
+ body.tt-control-room #cr-heading b{font-size:26px}
+ body.tt-control-room #cr-heading h1{font-size:30px}
+ body.tt-control-room #cr-debrief{grid-template-columns:1fr 1fr}
+ body.tt-control-room #cr-debrief>label{grid-column:1/-1;grid-row:3;border:0;padding:0}
+}
+@media(max-width:800px){
+ body.tt-control-room #cr-room{grid-template-columns:1fr}
+ body.tt-control-room #cr-sidebar{grid-template-columns:1fr 1fr}
+ body.tt-control-room #cr-system{grid-column:auto}
+ body.tt-control-room #cr-heading{gap:12px;flex-wrap:wrap}
+ body.tt-control-room #cr-heading .cr-wordmark{border:0;padding-right:5px}
+ body.tt-control-room #cr-heading p{font-size:15px}
+ body.tt-control-room #cr-switches{grid-template-columns:1fr}
+}
+@media(max-width:520px){
+ body.tt-control-room #cr-sidebar{grid-template-columns:1fr}
+ body.tt-control-room #prepareForm{grid-template-columns:1fr}
+ body.tt-control-room #cr-debrief{display:block}
+ body.tt-control-room #cr-round-status{margin:10px 0}
+ body.tt-control-room #cr-room h2{font-size:20px}
+}

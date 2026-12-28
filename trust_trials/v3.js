@@ -533,21 +533,24 @@ poll();setInterval(poll,1500);setInterval(flush,300);
  if(view!=='host')return;
  document.body.classList.add('tt-control-room');
  const w=$('workshop'),faculty=$('faculty');
- const card=(id,title)=>ttNode('section',id,'<h2>'+title+'</h2>');
+ const card=(id,title)=>ttNode('section',id,'<h2>'+title.replace(/^([1-5])  /,'<span class="cr-step">$1</span> ')+'</h2>');
  const room=ttNode('div','cr-room'),sidebar=ttNode('aside','cr-sidebar');
- const heading=ttNode('div','cr-heading','<div><b>TRUST TRIALS</b><small>THE DEBRIEFING EXPERIMENT</small></div><div><h1>Control Room</h1><p>Facilitator controls for projector & debrief</p></div>');
+ const heading=ttNode('div','cr-heading','<div class="cr-wordmark">'+ttIcon('flask')+'<div><b>TRUST TRIALS</b><small>THE DEBRIEFING EXPERIMENT</small></div></div><div><h1>Control Room</h1><p>Facilitator Controls for Projector & Debrief</p></div>');
+ const logo=$('tt-mayo').cloneNode(true);logo.id='cr-mayo';heading.append(logo);
  w.prepend(heading,room);room.append(sidebar,faculty);
- const preview=card('cr-preview','Projector Preview');
+ const preview=card('cr-preview',ttIcon('graph')+' Projector Preview <span class="cr-live-label">(Live)</span>');
  const viewport=ttNode('div','cr-preview-viewport'),stage=ttNode('div','cr-preview-stage');
  stage.setAttribute('aria-label','Live local projector preview');
  stage.append(w.querySelector('.tt-top'),$('tt-workspace'),$('tt-footer'));
  viewport.append(stage);preview.append(viewport,ttNode('p','cr-preview-note','Local preview of the selected projector content. Open Projector for the audience display.'));
  sidebar.append(preview);
- const links=card('cr-links','System Links');
+ const links=card('cr-links',ttIcon('send')+' System Links');
  links.append($('facultyQuickLinks'));
  links.querySelector('strong').remove();
  links.querySelector('a[href="/host"]').textContent='Control panel (this page)';
- links.querySelector('a[href="/"]').textContent='Phone / Audience response';
+ links.querySelector('a[href="/"]').textContent='Phone (Audience Response)';
+ const copyRow=ttNode('p','cr-links-help','Use Projector to open the connected audience display.');
+ links.append(copyRow);
  sidebar.append(links);
  const system=card('cr-system','System Status');
  system.append($('notice'),$('storage'),$('storageWarning'));sidebar.append(system);
@@ -556,7 +559,7 @@ poll();setInterval(poll,1500);setInterval(flush,300);
  // Preserve every existing form and event listener by moving nodes, not cloning.
  for(const child of [...faculty.children])legacy.append(child);
  faculty.append(legacy);
- const moderation=card('cr-moderation','Peanut Gallery Moderation <span id="cr-pending" class="cr-badge">0 pending</span>');
+ const moderation=ttNode('details','cr-moderation','<summary>'+ttIcon('chat')+' Peanut Gallery Moderation <span id="cr-pending" class="cr-badge">0 pending</span></summary>');
  moderation.append(ttNode('p','cr-review-help','Private review queue. Only approved comments reach the projector.'));
  const filter=ttNode('label',null,'Show comments<select id="cr-review-filter"><option value="pending">Pending review</option><option value="approved">Approved</option><option value="rejected">Hidden</option><option value="all">All comments</option></select>');
  moderation.append(filter,ttNode('p','cr-review-status'));
@@ -564,10 +567,13 @@ poll();setInterval(poll,1500);setInterval(flush,300);
  moderation.append($('queue'));faculty.prepend(moderation);
  $('cr-review-status').setAttribute('role','status');
  $('cr-pending').setAttribute('aria-live','polite');
- const setup=card('cr-setup','1  Set Up Round');setup.append($('prepareForm'));
+ const setup=card('cr-setup','1  Set Up Round');
+ // Attach the card BEFORE moving the form: document lookups require connected nodes.
+ faculty.append(setup);setup.append($('prepareForm'));
  $('character').parentElement.firstChild.textContent='Scenario / Character';
  $('teamName').parentElement.firstChild.textContent='Team / Debriefing group';
  $('teamName').setAttribute('placeholder','Enter a team name');
+ $('prepareForm').prepend($('teamName').parentElement);
  const suggestions=ttNode('datalist','cr-team-options','<option value="Team A"></option><option value="Team B"></option><option value="Team C"></option><option value="Team D"></option>');
  $('teamName').setAttribute('list','cr-team-options');setup.append(suggestions);
  const debrief=card('cr-debrief','2  Control the Debrief');
@@ -575,12 +581,31 @@ poll();setInterval(poll,1500);setInterval(flush,300);
  const timing=ttNode('label',null,'Round duration<select id="cr-duration"><option value="180">3:00</option><option value="300">5:00</option><option value="420">7:00</option><option value="600">10:00</option></select>');
  debrief.append(timing,ttNode('p',null,'Change duration between rounds. Start, pause, resume and end using the controls above.'));
  const duo=ttNode('div','cr-duo');
- const display=card('cr-display','3  Projector Display');
+ const display=card('cr-display','3  Control the Projector Display');
  display.append(ttNode('label',null,'Audience sees<select id="cr-display-select"><option value="bot">Live Bot Window</option><option value="qr">QR Code</option><option value="graph">Trust Score Graph</option></select>'),$('tt-open-projector'),$('tt-share-enlarge'));
- const sharing=card('cr-sharing','4  Share the Bot');
+ const sharing=card('cr-sharing','4  Share the Bot <small>(for live debrief)</small>');
  sharing.append($('tt-share-start'),$('tt-share-stop'),$('tt-share-status'));
  sharing.append(ttNode('p',null,'Select the bot browser tab. Keep this control room open in the same browser.'));
  duo.append(display,sharing);
+ display.querySelector('h2').after(ttNode('p',null,'Choose what the audience sees on the main screen.'));
+ display.append($('tt-tabs'));
+ // Reuse the working tab handlers; the select remains hidden for compatibility.
+ display.querySelector('label').hidden=true;
+ display.querySelector('h2').nextElementSibling.after($('tt-tabs'));
+ const shareRow=ttNode('div','cr-share-row','<span>'+ttIcon('robot')+' Share a Bot Tab to the Projector</span><label class="cr-share-switch"><input id="cr-sharing-enabled" type="checkbox" role="switch" aria-label="Share a bot tab"><span id="cr-share-label">Off</span></label>');
+ sharing.querySelector('h2').after(shareRow);
+ shareRow.append($('tt-share-stop'));
+ // This click still invokes the browser permission dialog; consent is never bypassed.
+ $('tt-share-start').classList.add('cr-share-start');
+ const sharingInput=shareRow.querySelector('input');
+ sharingInput.addEventListener('change',()=>{if(sharingInput.checked)$('tt-share-start').click();else $('tt-share-stop').click();syncSharing();});
+ function syncSharing(){
+  sharingInput.checked=!!$('tt-bot-mirror').srcObject;
+  sharingInput.disabled=$('tt-share-start').disabled&&!sharingInput.checked;
+  $('cr-share-label').textContent=sharingInput.checked?'On':'Off';
+ }
+ new MutationObserver(syncSharing).observe($('tt-share-start'),{attributes:true,attributeFilter:['disabled']});
+ new MutationObserver(syncSharing).observe($('tt-share-stop'),{attributes:true,attributeFilter:['disabled']});
  const audience=card('cr-audience','5  Audience & Inputs');
  const toggles=ttNode('div','cr-switches');
  function toggle(id,label,handler){
@@ -603,7 +628,15 @@ poll();setInterval(poll,1500);setInterval(flush,300);
  tools.append($('chatForm'),$('chatStatus'),counter,$('minusPrompt'),$('plusPrompt'),$('resetPrompts'),$('lifelines'),$('markerForm'),$('manualPanel'));
  const simulation=ttNode('details','cr-media','<summary>Media & Files - simulation video</summary>');
  simulation.append($('videoPanel'));
- faculty.append(setup,debrief,duo,audience,tools,simulation,legacy);
+ faculty.append(setup,debrief,duo,audience,moderation,tools,simulation,legacy);
+ moderation.open=false;
+ legacy.open=false;
+ const sidebarNav=ttNode('nav','cr-sidebar-nav','<a href="#cr-setup">'+ttIcon('graph')+' Debriefing Control</a><a href="#cr-advanced">'+ttIcon('scope')+' Settings</a><a href="#cr-media">'+ttIcon('book')+' Media & Files</a><a href="#cr-system">'+ttIcon('people')+' System Status</a>');
+ sidebar.insertBefore(sidebarNav,system);
+ sidebarNav.addEventListener('click',ev=>{const a=ev.target.closest('a');if(!a)return;const target=document.querySelector(a.getAttribute('href'));if(target?.tagName==='DETAILS')target.open=true;});
+ const refresh=ttNode('button','cr-refresh-preview','Refresh preview');refresh.type='button';
+ refresh.addEventListener('click',()=>{sizePreview();poll();});
+ preview.append(refresh);
  legacy.querySelector(':scope > h2').textContent='Advanced workshop settings';
  const oldNotes=$('notesForm').closest('details');
  oldNotes.querySelector('summary').textContent='Faculty notes and history';
@@ -612,6 +645,7 @@ poll();setInterval(poll,1500);setInterval(flush,300);
  let queueKey='',currentRound=null,reviewBusy=false;
  function reviewQueue(s,force=false){
   const all=s.host.queue||[],pending=all.filter(c=>c.status==='pending');
+  if(pending.length)moderation.open=true;
   $('cr-pending').textContent=pending.length+' pending';
   const selected=$('cr-review-filter').value;
   const rows=all.filter(c=>selected==='all'||c.status===selected).slice().reverse();
@@ -669,7 +703,9 @@ poll();setInterval(poll,1500);setInterval(flush,300);
  function update(s){
   const r=s.round;
   if(currentRound!==r.id){currentRound=r.id;$('teamName').value=r.team;$('character').value=String(r.case_id);$('cr-review-status').textContent='';}
-  $('cr-round-status').textContent='Round '+r.number+' | '+r.team+' | '+r.case.character+' | '+(r.paused?'Paused':r.phase)+' | '+F.fmt(r.remaining)+' remaining';
+  $('cr-round-status').textContent='Round Status: '+(r.paused?'Paused':r.phase.charAt(0).toUpperCase()+r.phase.slice(1))+' · Round '+r.number;
+  for(const button of $('controls').querySelectorAll('button'))button.hidden=button.disabled;
+  syncSharing();
   for(const [id,value] of [['cr-display-select',r.projector_view||'bot'],['cr-counter-mode',r.prompt_control],['cr-duration',String(s.host.config.duration)]]){
    if(![...$(id).options].some(o=>o.value===value)){const opt=document.createElement('option');opt.value=value;opt.textContent=id==='cr-duration'?F.fmt(Number(value)):value;$(id).append(opt);}
    if(document.activeElement!==$(id))$(id).value=value;
