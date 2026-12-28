@@ -384,7 +384,6 @@ poll();setInterval(poll,1500);setInterval(flush,300);
   if(old)old.getTracks().forEach(t=>t.stop());
   video.srcObject=null;video.hidden=true;panel.classList.remove('tt-mirroring');
   start.disabled=false;stop.disabled=true;status.textContent=message;
-  window.dispatchEvent(new Event('tt-mirror-changed'));
  }
  start.addEventListener('click',async()=>{
   if(pending||stream)return;
@@ -397,8 +396,8 @@ poll();setInterval(poll,1500);setInterval(flush,300);
    const track=selected.getVideoTracks()[0];
    if(!track||track.readyState==='ended'){selected.getTracks().forEach(t=>t.stop());throw new Error('No active video track');}
    stream=selected;pending=false;video.srcObject=selected;video.hidden=false;panel.classList.add('tt-mirroring');
-   window.dispatchEvent(new Event('tt-mirror-changed'));
-   track.addEventListener('ended',()=>{if(stream===selected)cleanup('Sharing ended. The built-in conversation is visible again.');},{once:true});
+   if(view==='host')action('projector_view',{display:'bot'}).catch(e=>say('Tab captured, but projector view could not be selected: '+e.message,true));
+    track.addEventListener('ended',()=>{if(stream===selected)cleanup('Sharing ended. The built-in conversation is visible again.');},{once:true});
    status.textContent='Mirroring the selected tab locally. External chat is not automatically recorded or transcribed.';
    try{await video.play();}catch(_){status.textContent='Tab selected, but playback could not start. Stop sharing and try again.';}
   }catch(error){
@@ -459,7 +458,7 @@ poll();setInterval(poll,1500);setInterval(flush,300);
 /* Projector controls live in the private faculty panel, never over the bot. */
 (function installProjectorControls(){
  if(view==='audience')return;
- const panel=ttNode('section','tt-projector-controls','<h3>Projector display & bot sharing</h3><p>Select Bot Window, QR Code, or the released Trust Score Graph. Prepare the team and scenario below. Sharing requires this control tab to stay open in the same browser profile as the projector.</p>');
+ const panel=ttNode('section','tt-projector-controls','<h3>Projector display & bot sharing</h3><p>Select Bot Window, QR Code, or the released Trust Score Graph. Prepare the team and scenario below. Use Open projector below to connect the display, then Share a Bot Tab. Keep this control tab open. Sharing stays local to this computer.</p>');
  panel.append($('tt-tabs'),$('tt-share-controls'),$('tt-share-status'),$('tt-characters'));
  $('faculty').querySelector('h2').after(panel);
  if(view!=='host')panel.hidden=true;
@@ -472,56 +471,58 @@ poll();setInterval(poll,1500);setInterval(flush,300);
  };
 })();
 
-/* Same-browser video relay: signaling only through BroadcastChannel, no server
-   upload, no audio, no transcript, no STUN/TURN or external media service. */
-(function installLocalProjectorRelay(){
- if(!['host','screen'].includes(view)||!window.BroadcastChannel||!window.RTCPeerConnection)return;
- const channel=new BroadcastChannel('trust-trials-local-projector-v1');
- const id=crypto.randomUUID(),peers=new Map(),video=$('tt-bot-mirror');
- let remoteStream=null;
- function post(to,type,data={}){channel.postMessage({from:id,to,type,...data});}
- function close(peer){const p=peers.get(peer);if(p){p.pc.close();peers.delete(peer);}}
- function clearRemote(){
-  remoteStream=null;video.srcObject=null;video.hidden=true;$('transcriptPanel').classList.remove('tt-mirroring');
- }
- function make(peer){
-  close(peer);const pc=new RTCPeerConnection({iceServers:[]}),p={pc,candidates:[]};peers.set(peer,p);
-  pc.onicecandidate=e=>{if(e.candidate)post(peer,'ice',{candidate:e.candidate.toJSON()});};
-  pc.ontrack=e=>{
-   remoteStream=e.streams[0]||new MediaStream([e.track]);video.srcObject=remoteStream;
-   video.hidden=false;$('transcriptPanel').classList.add('tt-mirroring');video.play().catch(()=>{});
+/* Reuse the original local tab capture. The faculty-opened, same-origin
+   projector attaches that very MediaStream directly: no WebRTC relay. */
+(function installDirectProjectorMirror(){
+ if(!['host','screen'].includes(view))return;
+ const video=$('tt-bot-mirror'),panel=$('transcriptPanel');
+ const status=$('tt-share-status');
+ if(view==='host'){
+  const open=ttNode('button','tt-open-projector','Open projector');
+  open.type='button';$('tt-share-controls').prepend(open);
+  // Only a same-origin child can read this reference. No stream is uploaded.
+  window.ttGetProjectorStream=()=>video.srcObject;
+  const launch=()=>{
+   const child=window.open('/screen','trust-trials-projector');
+   if(!child){status.textContent='Allow pop-ups for this site, then choose Open projector again.';return;}
+   child.focus();
+   status.textContent='Projector opened. Choose Share a Bot Tab and select the character tab. Keep this control panel open.';
   };
-  pc.onconnectionstatechange=()=>{if(['failed','closed','disconnected'].includes(pc.connectionState)){close(peer);if(view==='screen')clearRemote();}};
-  return p;
+  open.addEventListener('click',launch);
+  // The existing faculty quick link must open a connected window too.
+  const link=$('facultyQuickLinks')?.querySelector('a[href="/screen"]');
+  if(link)link.addEventListener('click',e=>{e.preventDefault();launch();});
+  window.addEventListener('pagehide',()=>{delete window.ttGetProjectorStream;});
+  return;
  }
- async function offer(peer){
-  const stream=video.srcObject;
-  if(view!=='host'||!stream||!stream.getVideoTracks().some(t=>t.readyState==='live'))return;
-  const existing=peers.get(peer);if(existing&&['new','connecting','connected'].includes(existing.pc.connectionState))return;
-  const p=make(peer);stream.getVideoTracks().forEach(t=>p.pc.addTrack(t,stream));
-  await p.pc.setLocalDescription(await p.pc.createOffer());post(peer,'offer',{description:p.pc.localDescription.toJSON()});
- }
- channel.onmessage=async e=>{
-  const m=e.data;if(!m||m.from===id||(m.to&&m.to!==id))return;
+ let attached=null;
+ const hint=ttNode('p','tt-mirror-hint','To show a shared bot tab, open this projector using Open projector in the control panel.');
+ $('tt-bot-heading').after(hint);
+ function sync(){
+  let stream=null;
   try{
-   if(m.type==='ready'&&view==='host')await offer(m.from);
-   else if(m.type==='offer'&&view==='screen'){
-    const p=make(m.from);await p.pc.setRemoteDescription(m.description);
-    await p.pc.setLocalDescription(await p.pc.createAnswer());post(m.from,'answer',{description:p.pc.localDescription.toJSON()});
-   }else if(m.type==='answer'&&view==='host'){
-    const p=peers.get(m.from);if(p){await p.pc.setRemoteDescription(m.description);for(const c of p.candidates)await p.pc.addIceCandidate(c);p.candidates=[];}
-   }else if(m.type==='ice'){
-    const p=peers.get(m.from);if(p){if(p.pc.remoteDescription)await p.pc.addIceCandidate(m.candidate);else p.candidates.push(m.candidate);}
-   }else if(m.type==='stopped'&&view==='screen'){close(m.from);clearRemote();}
-  }catch(_){close(m.from);if(view==='screen')clearRemote();}
- };
- window.addEventListener('tt-mirror-changed',()=>{
-  if(view!=='host')return;
-  for(const key of [...peers.keys()])close(key);
-  post(null,'stopped');if(video.srcObject)post(null,'available');
+   const owner=window.opener;
+   if(owner&&!owner.closed&&owner.location.origin===window.location.origin&&typeof owner.ttGetProjectorStream==='function'){
+    const candidate=owner.ttGetProjectorStream();
+    if(candidate?.getVideoTracks().some(t=>t.readyState==='live'))stream=candidate;
+    hint.textContent='Waiting for a bot tab. Choose Share a Bot Tab in the control panel.';
+   }else{
+    hint.textContent='To show a shared bot tab, open this projector using Open projector in the control panel.';
+   }
+  }catch(_){
+   hint.textContent='Projector connection unavailable. Reopen using Open projector in the control panel.';
+  }
+  hint.hidden=!!stream;
+  if(stream===attached)return;
+  attached=stream;video.srcObject=stream;video.hidden=!stream;
+  panel.classList.toggle('tt-mirroring',!!stream);
+  if(stream)video.play().catch(()=>{
+   hint.textContent='Playback was blocked. Click here to start the shared bot video.';hint.hidden=false;
+  });
+ }
+ hint.addEventListener('click',()=>{
+  if(attached)video.play().then(()=>{hint.hidden=true;}).catch(()=>{hint.textContent='Playback could not start. Stop sharing and try again from the control panel.';});
  });
- channel.addEventListener('message',e=>{if(view==='screen'&&e.data?.type==='available')post(null,'ready');});
- const timer=setInterval(()=>{if(view==='screen'&&!remoteStream)post(null,'ready');},2000);
- if(view==='screen')post(null,'ready');
- window.addEventListener('pagehide',()=>{clearInterval(timer);post(null,'stopped');for(const key of [...peers.keys()])close(key);channel.close();});
+ const timer=setInterval(sync,500);sync();
+ window.addEventListener('pagehide',()=>{clearInterval(timer);attached=null;video.srcObject=null;});
 })();
