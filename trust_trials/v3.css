@@ -444,3 +444,47 @@ body.tt-control-room #queue article button[data-review-status=deleted]{color:#a3
  body.tt-control-room #cr-sidebar{grid-template-columns:1fr 1fr}
  body.tt-control-room #cr-preview{max-width:350px}
 }
+
+/* Comfortable host sizing with a content-sized, manually adjustable gallery. */
+body.tt-control-room #cr-moderation{flex:0 0 auto}
+body.tt-control-room #queue{height:auto;min-height:40px;max-height:360px}
+body.tt-control-room #cr-gallery-sizing{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:6px 0}
+body.tt-control-room #cr-gallery-sizing span{font-size:13px;color:#52647a}
+body.tt-control-room #cr-gallery-resize{height:22px;cursor:ns-resize;touch-action:none;display:flex;align-items:center;justify-content:center;border-top:1px solid #d2dce5;margin-top:6px;border-radius:5px}
+body.tt-control-room #cr-gallery-resize:before{content:"";width:52px;height:5px;border-radius:4px;background:#7ba9ae}
+body.tt-control-room #cr-gallery-resize:hover,body.tt-control-room #cr-gallery-resize:focus-visible{background:#d7fbfa}
+body.tt-control-room.cr-resizing,body.tt-control-room.cr-resizing *{cursor:ns-resize!important;user-select:none!important}
+@media(min-width:1000px) and (min-height:600px){
+ body.tt-control-room #cr-room{grid-template-columns:clamp(260px,23vw,340px) minmax(0,1fr);gap:12px;align-items:start}
+ body.tt-control-room #faculty{gap:9px}
+ body.tt-control-room #cr-room h2{font-size:21px;margin-bottom:9px}
+ body.tt-control-room #cr-heading{min-height:58px;margin-bottom:9px}
+ body.tt-control-room #cr-heading b{font-size:28px}
+ body.tt-control-room #cr-heading h1{font-size:30px}
+ body.tt-control-room #cr-heading p{font-size:15px}
+ body.tt-control-room #cr-sidebar>section,body.tt-control-room #faculty>section,body.tt-control-room #cr-duo>section{padding:11px 13px}
+ body.tt-control-room #faculty button,body.tt-control-room #cr-sidebar button{font-size:16px;min-height:38px;padding:6px 11px}
+ body.tt-control-room #faculty label{font-size:16px}
+ body.tt-control-room #faculty select,body.tt-control-room #faculty input:not([type=checkbox]){font-size:16px;min-height:38px}
+ body.tt-control-room #faculty p,body.tt-control-room #cr-sidebar p{font-size:14px;line-height:1.35}
+ body.tt-control-room #prepareForm button{font-size:16px;min-height:40px}
+ body.tt-control-room #controls button[data-op=start]{font-size:20px;min-height:44px}
+ body.tt-control-room #cr-round-status{font-size:16px}
+ body.tt-control-room #cr-display #tt-tabs button{font-size:16px;min-height:58px}
+ body.tt-control-room #cr-sharing h2{font-size:20px}
+ body.tt-control-room #cr-share-row>span{font-size:15px}
+ body.tt-control-room #cr-share-row button,body.tt-control-room #cr-sharing .cr-share-start{font-size:14px;min-height:34px}
+ body.tt-control-room #cr-sharing p{font-size:13px;max-height:none}
+ body.tt-control-room #cr-switches label{font-size:16px;padding:6px 0}
+ body.tt-control-room #faculty input[role=switch]{width:44px;min-width:44px;height:25px}
+ body.tt-control-room #faculty input[role=switch]:before{width:19px;height:19px}
+ body.tt-control-room #faculty input[role=switch]:checked:before{transform:translateX(19px)}
+ body.tt-control-room #faculty>details>summary{font-size:18px;min-height:26px;line-height:26px}
+ body.tt-control-room #cr-moderation{flex:0 0 auto}
+ body.tt-control-room #queue{height:auto;min-height:40px;max-height:360px}
+ body.tt-control-room #queue article{padding:9px 3px}
+ body.tt-control-room #queue article p{font-size:16px;line-height:1.4}
+ body.tt-control-room #queue article button{font-size:14px;min-height:34px}
+ body.tt-control-room #cr-review-filter{font-size:15px;min-height:34px}
+ body.tt-control-room #cr-sidebar-nav a,body.tt-control-room #cr-links #facultyQuickLinks a{font-size:16px;padding:8px 5px}
+}

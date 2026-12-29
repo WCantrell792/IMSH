@@ -642,6 +642,62 @@ poll();setInterval(poll,1500);setInterval(flush,300);
  oldNotes.querySelector('summary').textContent='Faculty notes and history';
  // The legacy buttons remain for compatibility but the new UI supersedes them.
  for(const id of ['tt-projector-controls','counterMode','manual','reactionToggle','averageToggle'])$(id).classList.add('cr-legacy-control');
+
+ // Gallery sizing is private browser UI state, never workshop/server state.
+ const galleryQueue=$('queue'),galleryKey='trust-trials-gallery-height-v1';
+ let galleryHeight=null,galleryDrag=null,galleryFrame=0;
+ try{const n=Number(localStorage.getItem(galleryKey));if(Number.isFinite(n)&&n>=60)galleryHeight=n;}catch(_){}
+ const sizing=ttNode('div','cr-gallery-sizing');
+ const autoSize=ttNode('button',null,'Auto size');autoSize.type='button';
+ const sizingHelp=ttNode('span');sizingHelp.textContent='Grows with comments. Drag the bottom edge for more room.';
+ sizing.append(autoSize,sizingHelp);moderation.insertBefore(sizing,galleryQueue);
+ const resizeHandle=ttNode('div','cr-gallery-resize');
+ resizeHandle.tabIndex=0;resizeHandle.setAttribute('role','separator');
+ resizeHandle.setAttribute('aria-orientation','horizontal');resizeHandle.setAttribute('aria-controls','queue');
+ resizeHandle.setAttribute('aria-label','Resize Peanut Gallery. Use up and down arrows, or drag.');
+ resizeHandle.title='Drag up or down to resize the Peanut Gallery';
+ moderation.append(resizeHandle);
+ function galleryLimit(){return Math.max(120,Math.min(720,Math.floor(window.innerHeight*.7)));}
+ function saveGallery(){try{if(galleryHeight===null)localStorage.removeItem(galleryKey);else localStorage.setItem(galleryKey,String(galleryHeight));}catch(_){}}
+ function sizeGallery(){
+  const limit=galleryLimit();
+  if(galleryHeight===null){
+   galleryQueue.style.height='auto';
+   galleryQueue.style.maxHeight=Math.min(360,limit)+'px';
+  }else{
+   galleryHeight=Math.max(60,Math.min(limit,galleryHeight));
+   galleryQueue.style.maxHeight=limit+'px';galleryQueue.style.height=galleryHeight+'px';
+  }
+  autoSize.setAttribute('aria-pressed',String(galleryHeight===null));
+  sizingHelp.textContent=galleryHeight===null?'Grows with comments. Drag the bottom edge for more room.':'Custom height. Drag to resize, or choose Auto size.';
+  resizeHandle.setAttribute('aria-valuemin','60');resizeHandle.setAttribute('aria-valuemax',String(limit));
+  resizeHandle.setAttribute('aria-valuenow',String(Math.round(galleryQueue.getBoundingClientRect().height)));
+ }
+ autoSize.addEventListener('click',()=>{galleryHeight=null;saveGallery();sizeGallery();});
+ resizeHandle.addEventListener('pointerdown',ev=>{
+  if(ev.button!==0)return;ev.preventDefault();
+  galleryDrag={id:ev.pointerId,y:ev.clientY,height:galleryQueue.getBoundingClientRect().height};
+  resizeHandle.setPointerCapture(ev.pointerId);document.body.classList.add('cr-resizing');
+ });
+ resizeHandle.addEventListener('pointermove',ev=>{
+  if(!galleryDrag||ev.pointerId!==galleryDrag.id)return;
+  galleryHeight=galleryDrag.height+ev.clientY-galleryDrag.y;sizeGallery();
+ });
+ function stopGalleryResize(ev){
+  if(!galleryDrag||ev.pointerId!==galleryDrag.id)return;
+  galleryDrag=null;document.body.classList.remove('cr-resizing');saveGallery();
+ }
+ for(const event of ['pointerup','pointercancel','lostpointercapture'])resizeHandle.addEventListener(event,stopGalleryResize);
+ resizeHandle.addEventListener('keydown',ev=>{
+  if(!['ArrowUp','ArrowDown','Home','End'].includes(ev.key))return;
+  ev.preventDefault();
+  galleryHeight=ev.key==='Home'?60:ev.key==='End'?galleryLimit():galleryQueue.getBoundingClientRect().height+(ev.key==='ArrowDown'?1:-1)*(ev.shiftKey?60:20);
+  sizeGallery();saveGallery();
+ });
+ function scheduleGallerySize(){if(galleryFrame)return;galleryFrame=requestAnimationFrame(()=>{galleryFrame=0;sizeGallery();});}
+ new MutationObserver(scheduleGallerySize).observe(galleryQueue,{childList:true,subtree:true,characterData:true});
+ moderation.addEventListener('toggle',scheduleGallerySize);
+ window.addEventListener('resize',scheduleGallerySize);sizeGallery();
  let queueKey='',currentRound=null,reviewBusy=false;
  function reviewQueue(s,force=false){
   const all=s.host.queue||[],pending=all.filter(c=>c.status==='pending');
