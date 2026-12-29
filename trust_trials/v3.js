@@ -823,3 +823,82 @@ poll();setInterval(poll,1500);setInterval(flush,300);
  const timer=setInterval(syncFraming,500);syncFraming();
  window.addEventListener('pagehide',()=>clearInterval(timer));
 })();
+
+/* Local simulation video in the bot pane. No uploads or remote URL execution. */
+(function installBotPaneVideo(){
+ if(!['host','screen'].includes(view))return;
+ const panel=$('transcriptPanel');
+ const player=ttNode('video','tt-pane-video');player.playsInline=true;player.preload='metadata';player.hidden=true;player.muted=view==='host';
+ player.setAttribute('aria-label','Simulation video in the bot window');
+ const resume=ttNode('button','tt-pane-video-resume','Enable video playback and sound');resume.type='button';resume.hidden=true;
+ $('tt-bot-heading').after(player,resume);
+ const css=ttNode('style');css.textContent=
+ '#tt-pane-video{width:100%;height:0;min-height:0;flex:1 1 0;object-fit:contain;background:#000;border-radius:10px;aspect-ratio:auto}'+
+ '#transcriptPanel.tt-file-video #tt-bot-mirror,#transcriptPanel.tt-file-video #transcript,#transcriptPanel.tt-file-video #tt-mirror-hint,#transcriptPanel.tt-file-video #chatForm,#transcriptPanel.tt-file-video #chatStatus,#transcriptPanel.tt-file-video #teamLifelines{display:none!important}'+
+ '#tt-pane-video-resume{flex:0 0 auto}#cr-video-source{display:block;width:100%;max-height:130px;aspect-ratio:16/9;background:#000;margin:6px 0}'+
+ '#cr-video-loader{border-top:1px solid #cbd6e1;margin-top:8px;padding-top:8px}#cr-video-loader input{max-width:100%}'+
+ '@media(max-width:800px){#tt-pane-video{height:280px;flex:0 0 auto}}';
+ document.head.append(css);
+ let source=null,url='',enabled=false;
+ if(view==='host'){
+  const loader=ttNode('div','cr-video-loader','<h3>Video in the Bot Window</h3><label>Load a local video (not uploaded)<input id="cr-video-file" type="file" accept="video/*"></label>');
+  source=ttNode('video','cr-video-source');source.controls=true;source.playsInline=true;source.muted=true;source.hidden=true;
+  const show=ttNode('button',null,'Show loaded video');show.type='button';show.disabled=true;
+  const back=ttNode('button',null,'Return to bot');back.type='button';back.disabled=true;
+  const note=ttNode('p',null,'Open Projector from this Control Room. Load a video, then use its play, pause and seek controls here. Sound plays from the projector tab only. MP4 is recommended.');
+  note.setAttribute('role','status');loader.append(source,show,back,note);$('cr-sharing').append(loader);
+  function unload(){enabled=false;source.pause();source.removeAttribute('src');source.load();if(url)URL.revokeObjectURL(url);url='';}
+  async function showVideo(){
+   if(!url)return;
+   try{await action('projector_view',{display:'bot'});enabled=true;back.disabled=false;note.textContent='Video selected for the bot window. Press Play here. If sound is blocked, click Enable video playback and sound on the projector once.';}
+   catch(e){enabled=false;note.textContent=e.message;}
+  }
+  $('cr-video-file').addEventListener('change',()=>{
+   const file=$('cr-video-file').files[0];if(!file)return;
+   if(file.type&&!file.type.startsWith('video/')){note.textContent='Choose a supported video file, such as MP4.';return;}
+   unload();url=URL.createObjectURL(file);source.src=url;source.hidden=false;show.disabled=false;showVideo();
+  });
+  show.addEventListener('click',showVideo);
+  back.addEventListener('click',()=>{enabled=false;source.pause();back.disabled=true;note.textContent='Bot restored. Any existing tab share remains connected.';});
+  source.addEventListener('error',()=>{enabled=false;note.textContent='This video cannot be played. Try a browser-compatible MP4 file.';});
+  window.ttGetBotPaneVideo=()=>({url:enabled?url:'',time:source.currentTime||0,paused:source.paused,rate:source.playbackRate});
+  const original=render;render=function(s){original(s);if((s.round.projector_view||'bot')!=='bot')source.pause();};
+  window.addEventListener('pagehide',()=>{delete window.ttGetBotPaneVideo;unload();});
+ }
+ let current='',pending=false,blocked=false;
+ function read(){
+  try{
+   if(view==='host')return window.ttGetBotPaneVideo();
+   const owner=window.opener;
+   if(owner&&!owner.closed&&owner.location.origin===location.origin&&typeof owner.ttGetBotPaneVideo==='function')return owner.ttGetBotPaneVideo();
+  }catch(_){}
+  return null;
+ }
+ function clear(){
+  player.pause();player.removeAttribute('src');player.load();player.hidden=true;resume.hidden=true;
+  panel.classList.remove('tt-file-video');current='';blocked=false;
+ }
+ function play(){
+  if(pending||blocked)return;pending=true;
+  player.play().then(()=>{resume.hidden=true;}).catch(()=>{blocked=true;resume.hidden=view!=='screen';}).finally(()=>{pending=false;});
+ }
+ function sync(){
+  const data=read();
+  if(!data?.url){if(current)clear();return;}
+  if(current!==data.url){
+   player.pause();current=data.url;player.src=current;player.load();blocked=false;
+   player.hidden=false;panel.classList.add('tt-file-video');
+  }
+  const visible=(state?.round.projector_view||'bot')==='bot';
+  if(player.readyState>=1&&Number.isFinite(data.time)&&Math.abs(player.currentTime-data.time)>.8){
+   try{player.currentTime=data.time;}catch(_){}
+  }
+  player.playbackRate=data.rate||1;
+  if(data.paused||!visible){player.pause();return;}
+  if(player.paused)play();
+ }
+ resume.addEventListener('click',()=>{blocked=false;play();});
+ player.addEventListener('error',()=>{resume.textContent='Video unavailable. Reload the file from the Control Room.';resume.disabled=true;resume.hidden=view!=='screen';blocked=true;});
+ const interval=setInterval(sync,250);sync();
+ window.addEventListener('pagehide',()=>{clearInterval(interval);clear();});
+})();
