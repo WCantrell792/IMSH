@@ -792,3 +792,34 @@ poll();setInterval(poll,1500);setInterval(flush,300);
   toggle.setAttribute('aria-label',reveal?'Hide password':'Show password');
  });
 })();
+
+/* Local shared-tab framing. Fit preserves every edge; Fill crops, never stretches. */
+(function installMirrorFraming(){
+ if(!['host','screen'].includes(view))return;
+ const video=$('tt-bot-mirror');
+ if(!video)return;
+ const apply=value=>{video.style.objectFit=value==='fill'?'cover':'contain';};
+ if(view==='host'){
+  const label=ttNode('label',null,'Shared tab framing');
+  const select=ttNode('select','cr-bot-framing','<option value="fit">Fit - show entire tab</option><option value="fill">Fill - crop edges to remove bars</option>');
+  select.setAttribute('aria-describedby','cr-bot-framing-help');
+  label.append(select);
+  const help=ttNode('p','cr-bot-framing-help','Fit keeps all text visible. Fill removes unused black bars by cropping the edges; it does not stretch the tab.');
+  $('cr-sharing').append(label,help);
+  window.ttGetProjectorFraming=()=>select.value==='fill'?'fill':'fit';
+  select.addEventListener('change',()=>apply(select.value));
+  apply('fit');
+  window.addEventListener('pagehide',()=>{delete window.ttGetProjectorFraming;});
+  return;
+ }
+ function syncFraming(){
+  let framing='fit';
+  try{
+   const owner=window.opener;
+   if(owner&&!owner.closed&&owner.location.origin===location.origin&&typeof owner.ttGetProjectorFraming==='function')framing=owner.ttGetProjectorFraming();
+  }catch(_){/* Disconnected or cross-origin opener: retain safe full-tab framing. */}
+  apply(framing);
+ }
+ const timer=setInterval(syncFraming,500);syncFraming();
+ window.addEventListener('pagehide',()=>clearInterval(timer));
+})();
