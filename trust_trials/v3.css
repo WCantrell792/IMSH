@@ -351,3 +351,96 @@ body.tt-control-room #cr-advanced p,body.tt-control-room #cr-advanced h3{color:#
 }
 
 body.tt-control-room #queue article button[data-review-status=deleted]{color:#a32929;border-color:#dba4a4;background:#fff;}
+
+/* Laptop control room: use available browser space, not browser zoom.
+   Only the private host shell changes. Small screens retain normal page flow. */
+@media(min-width:1000px) and (min-height:600px){
+ body.tt-control-room{padding:8px;min-height:100dvh}
+ body.tt-control-room #main{width:100%;max-width:none;margin:0;height:calc(100dvh - 34px)}
+ body.tt-control-room #workshop{height:100%;display:flex;flex-direction:column;min-height:0}
+ body.tt-control-room #cr-heading{flex:0 0 auto;min-height:46px;gap:20px;padding:0 8px 6px;margin:0 0 6px;flex-wrap:nowrap}
+ body.tt-control-room #cr-heading b{font-size:24px}
+ body.tt-control-room #cr-heading h1{font-size:26px}
+ body.tt-control-room #cr-heading p{font-size:13px;margin-top:2px}
+ body.tt-control-room #cr-heading small{font-size:10px;margin-top:3px;padding:2px 6px}
+ body.tt-control-room #cr-heading .cr-wordmark{gap:9px;padding-right:20px}
+ body.tt-control-room #cr-heading .cr-wordmark>.tt-icon{width:28px;height:38px}
+ body.tt-control-room #cr-mayo,body.tt-control-room #cr-mayo img{width:30px}
+ body.tt-control-room #cr-room{flex:1 1 0;min-height:0;grid-template-columns:clamp(230px,22vw,310px) minmax(0,1fr);gap:8px;align-items:stretch}
+ body.tt-control-room #cr-sidebar{display:flex;flex-direction:column;gap:7px;min-height:0;overflow:auto;padding:1px 3px 3px 1px}
+ body.tt-control-room #faculty{gap:6px;min-height:0;height:100%;overflow:auto;padding:1px 5px 3px 1px;scrollbar-gutter:stable}
+ body.tt-control-room #faculty>*,body.tt-control-room #cr-sidebar>*{flex-shrink:0;min-width:0}
+ body.tt-control-room #cr-sidebar>section,
+ body.tt-control-room #faculty>section,
+ body.tt-control-room #cr-duo>section,
+ body.tt-control-room #faculty>details,
+ body.tt-control-room #cr-sidebar-nav{padding:8px 10px;border-radius:10px}
+ body.tt-control-room #cr-room h2{font-size:17px;gap:7px;margin-bottom:7px;line-height:1.15}
+ body.tt-control-room #cr-room h2 .tt-icon{width:21px;height:21px}
+ body.tt-control-room .cr-step{width:26px;height:26px;flex-basis:26px;font-size:18px;margin:-2px 0}
+ body.tt-control-room #faculty button,body.tt-control-room #cr-sidebar button{font-size:14px;min-height:32px;padding:5px 9px;border-radius:7px;gap:6px}
+ body.tt-control-room #faculty label{font-size:13px;margin:3px 0}
+ body.tt-control-room #faculty select,
+ body.tt-control-room #faculty input:not([type=checkbox]){min-height:32px;padding:5px 8px;font-size:14px;border-radius:7px}
+ body.tt-control-room #faculty p,body.tt-control-room #cr-sidebar p{font-size:12px;line-height:1.25;margin:4px 0}
+ body.tt-control-room #prepareForm{grid-template-columns:1fr 1.1fr 1fr;gap:10px}
+ body.tt-control-room #prepareForm label{padding-right:10px}
+ body.tt-control-room #prepareForm button{grid-column:auto;min-height:34px;font-size:14px}
+ body.tt-control-room #cr-debrief{display:grid;grid-template-columns:1.15fr 1fr .65fr;gap:4px 10px}
+ body.tt-control-room #cr-debrief #controls{grid-column:1;grid-row:2;margin:0;gap:4px}
+ body.tt-control-room #controls button[data-op=start]{min-height:36px;font-size:17px;border-radius:12px}
+ body.tt-control-room #controls button[data-op=start]:before{font-size:16px}
+ body.tt-control-room #cr-round-status{grid-column:2;grid-row:2;font-size:13px;padding:5px 9px}
+ body.tt-control-room #cr-debrief>label{grid-column:3;grid-row:2;border-left:1px solid #cbd6e1;padding-left:10px;margin:0}
+ body.tt-control-room #cr-debrief>p{display:none}
+ body.tt-control-room #cr-duo{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:7px}
+ body.tt-control-room #cr-display>p{margin:0 0 4px;font-size:12px}
+ body.tt-control-room #cr-display #tt-tabs{gap:6px;margin:5px 0}
+ body.tt-control-room #cr-display #tt-tabs button{min-height:48px;padding:5px;gap:4px;font-size:13px;flex-direction:row;margin:0}
+ body.tt-control-room #cr-display #tt-tabs button .tt-icon{width:22px;height:24px}
+ body.tt-control-room #cr-display>button{margin:3px 3px 0 0;font-size:13px}
+ body.tt-control-room #cr-sharing h2{font-size:17px}
+ body.tt-control-room #cr-sharing h2 small{font-size:12px}
+ body.tt-control-room #cr-share-row{padding:7px 0 3px;gap:6px}
+ body.tt-control-room #cr-share-row>span{font-size:13px;gap:5px}
+ body.tt-control-room #cr-share-row>span .tt-icon{width:22px;height:24px}
+ body.tt-control-room #cr-share-row button{font-size:12px;margin:0}
+ body.tt-control-room #cr-sharing .cr-share-start{min-height:28px;padding:4px 8px;margin:3px 0;font-size:12px}
+ body.tt-control-room #cr-sharing p{font-size:12px;max-height:32px;overflow:auto;margin:3px 0}
+ body.tt-control-room #cr-sharing>p:last-child{display:none}
+ body.tt-control-room #cr-switches{grid-template-columns:1fr 1fr;gap:0 18px}
+ body.tt-control-room #cr-switches label{padding:4px 0;font-size:13px;gap:8px}
+ body.tt-control-room #faculty input[role=switch]{width:38px;min-width:38px;height:22px;margin:0}
+ body.tt-control-room #faculty input[role=switch]:before{width:16px;height:16px}
+ body.tt-control-room #faculty input[role=switch]:checked:before{transform:translateX(16px)}
+ body.tt-control-room #faculty>details{padding:6px 10px}
+ body.tt-control-room #faculty>details>summary{font-size:15px;min-height:22px;line-height:22px}
+ body.tt-control-room #faculty>details:not(#cr-moderation)[open]{max-height:55dvh;overflow:auto}
+ body.tt-control-room #faculty>details:not(#cr-moderation)[open]>summary{position:sticky;top:-6px;background:#fff;z-index:1}
+ body.tt-control-room #cr-moderation{flex:1 0 auto}
+ body.tt-control-room #cr-review-help{display:none}
+ body.tt-control-room #cr-moderation>label{display:flex;align-items:center;gap:8px;margin:3px 0}
+ body.tt-control-room #cr-review-filter{min-width:145px;min-height:28px;font-size:13px;margin-left:0}
+ body.tt-control-room #queue{min-height:30px;max-height:clamp(48px,12dvh,150px);height:auto}
+ body.tt-control-room #queue article{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;padding:5px 2px;align-items:center}
+ body.tt-control-room #queue article p{font-size:13px;margin:0;grid-column:1;line-height:1.3}
+ body.tt-control-room #queue article small{display:none}
+ body.tt-control-room #queue article button{grid-column:2;min-height:28px;margin:0;padding:4px 9px;font-size:12px}
+ body.tt-control-room #cr-sidebar-nav{gap:2px}
+ body.tt-control-room #cr-sidebar-nav a{font-size:14px;padding:6px 8px;gap:9px}
+ body.tt-control-room #cr-sidebar-nav .tt-icon{width:21px;height:22px}
+ body.tt-control-room #cr-links #facultyQuickLinks a{font-size:14px;padding:7px 3px}
+ body.tt-control-room #cr-links-help,body.tt-control-room #cr-preview-note{display:none}
+ body.tt-control-room #cr-refresh-preview{min-height:27px;font-size:12px;margin-top:5px}
+ body.tt-control-room #cr-system h2{font-size:15px;margin-bottom:4px}
+ body.tt-control-room #cr-system p,body.tt-control-room #notice{font-size:11px}
+ body.tt-control-room #cr-system #logout{min-height:27px;font-size:12px;margin-top:3px}
+ body.tt-control-room>footer{font-size:10px;padding:3px;line-height:12px}
+}
+/* At high zoom or narrow widths fall back to ordinary, fully accessible flow. */
+@media(max-width:999px){
+ body.tt-control-room #main{width:100%}
+ body.tt-control-room #cr-room{grid-template-columns:1fr}
+ body.tt-control-room #cr-sidebar{grid-template-columns:1fr 1fr}
+ body.tt-control-room #cr-preview{max-width:350px}
+}
