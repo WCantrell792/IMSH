@@ -240,7 +240,8 @@ function ttBuild(){
  }
  const desk=ttNode('div','tt-desk');desk.append(tabs,$('transcriptPanel'));
  const join=ttNode('section','tt-join');join.append($('projector').querySelector('.join'));desk.append(join,$('graphPanel'));
- const side=ttNode('div','tt-side');side.append($('projector'),$('commentsPanel'));
+ // Keep comments connected until the full-width workspace is attached.
+ const side=ttNode('div','tt-side');side.append($('projector'));
  const workspace=ttNode('div','tt-workspace');workspace.append(desk,side,$('commentsPanel'));w.append(workspace);
  const average=$('projector'),heading=ttNode('h2',null,'TRUST PULSE');average.prepend(heading);
  const metric=ttNode('div','tt-metric'),question=ttNode('div','tt-metric-question');question.append($('projectQuestion'));

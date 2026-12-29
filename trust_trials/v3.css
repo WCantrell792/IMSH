@@ -521,3 +521,32 @@ body.tt-login-active #login{display:flex;flex-direction:column;justify-content:c
 #login #loginStatus.error{color:#ffb9b0}
 #login :focus-visible{outline:3px solid #00e5e5;outline-offset:4px}
 @media(max-width:680px){body.tt-login-active #login{padding:28px 18px 65px;justify-content:flex-start}#login .tt-login-brand{margin:0 0 28px;gap:10px}#login .tt-login-brand>svg{width:43px;height:60px}#login .tt-login-brand b{letter-spacing:-1px}#login .tt-login-brand em{padding:7px 10px;border-radius:8px}#login .tt-login-layout{grid-template-columns:minmax(0,1fr);gap:0}#login .tt-login-mascot{width:95px;position:absolute;bottom:8px;left:10px;opacity:.65;z-index:-1}#login .tt-login-content{padding-bottom:50px}#login .tt-login-subtitle{margin:12px 0 26px}#loginForm{padding:25px 20px 18px;border-radius:25px;border-width:3px}#loginForm label{gap:7px;font-size:21px}#loginForm label>svg{width:23px}#login #tt-login-submit{margin-top:27px;min-height:62px}#login #password{height:60px}#login #tt-show-password{height:50px;width:50px}}
+
+/* Full-width projected comments. Keep the gallery out of the narrow pulse rail. */
+body[data-view=screen] #tt-workspace{
+ display:grid;grid-template-columns:minmax(0,1fr) clamp(150px,17vw,270px);
+ grid-template-rows:minmax(0,1fr) auto;gap:12px;min-height:0;
+ --gallery-row:clamp(28px,3.4vh,40px);
+}
+body[data-view=screen] #tt-workspace>#commentsPanel{
+ grid-column:1/-1;grid-row:2;display:flex;flex-direction:column;
+ width:100%;min-width:0;min-height:0;height:auto;max-height:none;
+ margin:0;padding:10px 16px;overflow:hidden;flex:none;
+}
+body[data-view=screen] #commentsPanel h2{
+ display:flex;align-items:center;gap:8px;flex-wrap:wrap;flex-shrink:0;
+ margin:0 0 6px;font-size:clamp(17px,1.5vw,25px);line-height:1.2;
+}
+body[data-view=screen] #commentsPanel h2 span{font-size:.85em}
+body[data-view=screen] #comments{
+ flex:none;height:calc(4 * var(--gallery-row));min-height:0;
+ max-height:calc(4 * var(--gallery-row));overflow:auto;
+}
+body[data-view=screen] #comments p{
+ height:var(--gallery-row);line-height:var(--gallery-row);
+ padding:0 0 0 32px;margin:0;font-size:clamp(18px,1.6vw,28px);
+ white-space:nowrap;text-overflow:ellipsis;overflow:hidden;
+}
+body[data-view=screen] #comments p:before{top:calc((var(--gallery-row) - 15px)/2)}
+body[data-view=screen] #tt-side{min-height:0;overflow:auto}
+body.tt-control-room #cr-preview-stage #commentsPanel{grid-column:1/-1;grid-row:2}
