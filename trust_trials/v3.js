@@ -4,7 +4,7 @@ const F=TrustFeedback,$=id=>document.getElementById(id),E=F.escapeHTML;
 const view=({'/host':'host','/screen':'screen','/team':'team'})[location.pathname]||'audience';
 const box=new F.RatingOutbox();
 let state=null,roundID=null,fetching=false,sending=false,online=false,active=false,lastGraph='',videoObject=null,chatRequest=null;
-function say(text,error=false){$('notice').textContent=text;$('notice').classList.toggle('error',error);}
+function say(text,error=false){$('notice').textContent=text;$('notice').classList.toggle('error',error);if(!$('login').hidden){$('loginStatus').textContent=text;$('loginStatus').classList.toggle('error',error);}}
 async function api(path,data){
  const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),95000);
  try{
@@ -17,7 +17,7 @@ async function action(op,data={}){await api('/api/host',{op,round_id:state.round
 function bind(id,fn){$(id).addEventListener('click',()=>Promise.resolve().then(fn).catch(e=>say(e.message,true)));}
 function form(id,fn){$(id).addEventListener('submit',ev=>{ev.preventDefault();Promise.resolve().then(fn).catch(e=>say(e.message,true));});}
 function fill(id,value){if(document.activeElement!==$(id))$(id).value=value??'';}
-function hidden(id,hide){$(id).hidden=hide;}
+function hidden(id,hide){$(id).hidden=hide;if(id==='login'){document.body.classList.toggle('tt-login-active',!hide);if(hide){$('password').type='password';$('tt-show-password').setAttribute('aria-pressed','false');$('tt-show-password').setAttribute('aria-label','Show password');}}}
 function drawDial(){
  const v=box.value;
  // A visible midpoint handle is an invitation to interact, not a submitted rating.
@@ -150,7 +150,7 @@ document.addEventListener('click',ev=>{
  }
  if(b.dataset.moderate)action('moderate',{id:b.dataset.moderate,status:b.dataset.status}).catch(e=>say(e.message,true));
 });
-form('loginForm',async()=>{await api('/api/login',{password:$('password').value});$('password').value='';await poll();});
+form('loginForm',async()=>{const button=$('tt-login-submit');if(button.disabled)return;button.disabled=true;button.textContent='Signing In...';$('loginForm').setAttribute('aria-busy','true');try{await api('/api/login',{password:$('password').value});$('password').value='';await poll();}finally{button.disabled=false;button.textContent='Sign In';$('loginForm').removeAttribute('aria-busy');}});
 bind('logout',async()=>{await api('/api/logout',{});await poll();});
 form('prepareForm',()=>action('prepare',{case_id:Number($('character').value),team:$('teamName').value}));
 bind('counterMode',()=>action('prompt_mode',{mode:state.round.prompt_control==='manual'?'automatic':'manual'}));
@@ -780,4 +780,14 @@ poll();setInterval(poll,1500);setInterval(flush,300);
  render=function(s){original(s);if(s.host)update(s);};
  if(state?.host)update(state);
  sizePreview();
+})();
+
+/* Password visibility changes presentation only, never authentication. */
+(function installPeanutLogin(){
+ const toggle=$('tt-show-password'),password=$('password');
+ toggle.addEventListener('click',()=>{
+  const reveal=password.type==='password';password.type=reveal?'text':'password';
+  toggle.setAttribute('aria-pressed',String(reveal));
+  toggle.setAttribute('aria-label',reveal?'Hide password':'Show password');
+ });
 })();
